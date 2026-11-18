@@ -24,6 +24,10 @@ test('public packaging refuses private directories, hidden secrets and filesyste
   await mkdir(join(root,name));await assert.rejects(writeManifest(root),/Private/);await rm(join(root,name),{recursive:true});
  }
  await writeFile(join(root,'.env'),'private fixture');await assert.rejects(writeManifest(root),/Private/);await rm(join(root,'.env'));
- await symlink(join(root,'index.html'),join(root,'alias.html'));await assert.rejects(writeManifest(root),/Non-regular/);await rm(join(root,'alias.html'));
+ const assets=join(root,'assets'), alias=join(root,'alias');
+ await mkdir(assets);
+ await symlink(assets,alias,process.platform==='win32'?'junction':'dir');
+ await assert.rejects(writeManifest(root),/Non-regular/);
+ await rm(alias);
  await writeFile(join(root,'.nojekyll'),'');await writeManifest(root);assert.equal((await verifyManifest(root)).files.length,2);
 }));
