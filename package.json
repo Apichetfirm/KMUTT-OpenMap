@@ -26,7 +26,7 @@
   "license": "MIT",
   "author": "Firm Impulse \u00b7 FIBO FRAB11",
   "devDependencies": {
-    "@playwright/test": "1.64.1",
-    "maplibre-gl": "6.16.0"
+    "@playwright/test": "1.65.1",
+    "maplibre-gl": "6.20.0"
   }
 }
