@@ -8,6 +8,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Vendored copy is pinned by vendor manifest; update it by hand with verify-vendor.
+      - dependency-name: maplibre-gl
     groups:
       development:
         patterns: ['*']
