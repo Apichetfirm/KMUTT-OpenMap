@@ -23,3 +23,28 @@ export async function fixture(page,{cdnFailure=false,dataFailure=false,realRunti
  });
  return errors;
 }
+
+export async function openGIS(page) {
+ if(await page.locator('#open-about').isVisible()&&!await page.locator('#about-dialog').evaluate(dialog=>dialog.open))await page.locator('#open-about').click();
+ if(await page.locator('.data-gis').getAttribute('open')===null)await page.locator('.data-gis > summary').click();
+}
+
+export async function closeAbout(page) {
+ if(await page.locator('#about-dialog').evaluate(dialog=>dialog.open))await page.locator('#about-dialog [data-dismiss]').click();
+}
+
+export async function changeTheme(page) {
+ if(await page.locator('#open-about').isVisible())await page.locator('#open-about').click();
+ await page.locator('#theme-toggle').click();
+ await closeAbout(page);
+}
+
+export async function openServices(page) {
+ if(await page.locator('#mobile-services').isVisible())await page.locator('#mobile-services').click();
+ else await page.locator('.campus-services summary').click();
+}
+
+export async function expandCard(page) {
+ const handle=page.locator('#sheet-handle');
+ if(await handle.isVisible()&&await page.locator('#detail').getAttribute('data-snap')==='card')await handle.click();
+}
