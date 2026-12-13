@@ -5,7 +5,7 @@ const published=JSON.parse(await readFile('data/buildings.json','utf8')).buildin
 test('POI search, independent details, shared Pages URL, directions and correction entry',async({page})=>{
  const errors=await fixture(page);await page.goto('/KMUTT-OpenMap/?keep=1');await expect(page.locator('.place')).toHaveCount(35);
  await openServices(page);await page.locator('#poi-search').fill('Manpuku');await expect(page.locator('.poi-result')).toHaveCount(1);await page.locator('.poi-result').click();
- await expect(page.locator('#poi-detail')).toBeVisible();await expect(page.locator('#poi-name')).toHaveText('Manpuku Ramen');await expect(page).toHaveURL(/\/KMUTT-OpenMap\/\?keep=1&poi=osm-node-/);await expect(page.locator('#poi-hours')).toContainText('เกิน 90 วัน');
+ await expect(page.locator('#poi-detail')).toBeVisible();await expect(page.locator('#poi-name')).toHaveText('Manpuku Ramen');await expect(page).toHaveURL(/\/KMUTT-OpenMap\/\?keep=1&(?:services=1&)?poi=osm-node-/);await expect(page.locator('#poi-hours')).toContainText('เกิน 90 วัน');
  await page.reload();await expect(page.locator('#poi-name')).toHaveText('Manpuku Ramen');await expect(page.locator('#poi-provenance')).toContainText('2024-11-13');
  await page.context().route('https://www.google.com/**',route=>route.fulfill({contentType:'text/html',body:'<title>External directions fixture</title>'}));
  const popup=page.waitForEvent('popup');await page.locator('#poi-directions').click();expect((await popup).url()).toContain('travelmode=walking');
@@ -36,7 +36,7 @@ test('map module can recover after an initial asset failure without losing the d
 });
 test('quality dashboard and navigation keep candidates separate from verified data',async({page})=>{
  await fixture(page);await page.goto('/?building=N9');await expandCard(page);await page.locator('.navigation-panel summary').click();await expect(page.locator('#route-plan')).toBeDisabled();await expect(page.locator('#navigation-status')).toContainText('ยังไม่มี');
- await page.locator('#close-detail').click();await page.locator('#search').focus();await openGIS(page);await page.locator('.quality-panel summary').click();await expect(page.locator('#quality-metrics')).toContainText('73');await expect(page.locator('#quality-metrics')).toContainText('18');await expect(page.locator('#unresolved-buildings button')).toHaveCount(15);
+ await page.locator('#close-detail').click();await page.locator('#search').focus();await openGIS(page);await page.locator('.quality-panel summary').click();await expect(page.locator('#quality-metrics')).toContainText('73');await expect(page.locator('#quality-metrics')).toContainText('18');await page.locator('.unresolved-panel summary').click();await expect(page.locator('#unresolved-buildings button')).toHaveCount(15);
 });
 test('real vendored module and worker run under CSP at the Pages base path',async({page})=>{
  const errors=await fixture(page,{realRuntime:true});const workers=[];page.on('response',r=>{if(r.url().includes('/vendor/maplibre-gl/maplibre-gl-worker.mjs'))workers.push(r.status());});

@@ -22,8 +22,12 @@ export function setupCommunity({toast,download,getContext}) {
  function open(p){
   form.reset();$('community-feedback').textContent='';editing=p||null;const context=getContext();$('community-type').value=p?.type||context.type||'building-correction';$('community-target').value=p?.target_id||context.target||'';$('community-title').value=p?.title||context.title||'';$('community-details').value=p?.details||'';$('community-source').value=p?.source_url||'';$('community-lat').value=p?.coordinates?.[1]??'';$('community-lng').value=p?.coordinates?.[0]??'';invalidate();render();dialog.showModal();
  }
- $('open-community').addEventListener('click',()=>open());$('close-community').addEventListener('click',()=>dialog.close());
- document.querySelectorAll('[data-report]').forEach(b=>b.addEventListener('click',()=>open()));
+ function openFromTrigger(event){
+  event.currentTarget.focus({preventScroll:true});
+  open();
+ }
+ $('open-community').addEventListener('click',openFromTrigger);$('close-community').addEventListener('click',()=>dialog.close());
+ document.querySelectorAll('[data-report]').forEach(b=>b.addEventListener('click',openFromTrigger));
  form.addEventListener('input',invalidate);form.addEventListener('submit',event=>{
   event.preventDefault();if(!form.reportValidity())return;
   const lat=$('community-lat').value,lng=$('community-lng').value;

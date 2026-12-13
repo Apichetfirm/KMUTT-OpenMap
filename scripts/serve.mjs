@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 const root=resolve(process.argv[2]||'.'),port=Number(process.argv[3]||8080);
-const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.geojson':'application/geo+json','.svg':'image/svg+xml','.png':'image/png','.md':'text/plain'};
+const mime={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.geojson':'application/geo+json','.svg':'image/svg+xml','.png':'image/png','.md':'text/plain','.woff2':'font/woff2'};
 createServer(async(req,res)=>{
  try {
   let path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);

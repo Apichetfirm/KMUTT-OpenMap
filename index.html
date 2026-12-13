@@ -17,18 +17,16 @@
 <body>
   <a class="skip-link" href="#search">ข้ามไปค้นหาอาคาร</a>
   <div id="app">
+    <h1 class="sr-only">KMUTT OpenMap · แผนที่ 3D วิทยาเขตบางมด</h1>
     <main id="map" role="region" aria-label="แผนที่ มจธ. บางมด"></main>
-    <header class="topbar">
-      <button id="open-about" type="button" class="mobile-brand brand-icon" aria-label="เกี่ยวกับ KMUTT OpenMap" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></button>
-      <div class="brand"><div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M6 11 18 5l12 6v14l-12 6-12-6V11Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="m6 11 12 7 12-7M18 18v13" stroke="currentColor" stroke-width="2"/></svg></div><div><div class="brand-name">KMUTT<span>OpenMap</span></div><div class="brand-subtitle">บางมด · แผนที่ชุมชน ไม่เป็นทางการ</div></div></div>
-      <div class="header-right"><span class="header-status">โครงการนักศึกษา · ไม่ใช่บริการทางการ</span><a class="github-link" href="https://github.com/Apichetfirm/KMUTT-OpenMap" target="_blank" rel="noopener noreferrer">GitHub</a></div>
-    </header>
+    <div class="mobile-search"></div>
     <aside class="sidebar" aria-label="ค้นหาอาคาร">
-      <div class="sidebar-scroll">
-        <div class="eyebrow">EXPLORE BANGMOD</div>
-        <h1>รู้จักบางมด<span>ทีละอาคาร</span></h1>
-        <p class="intro">35 อาคาร · ค้นหา สำรวจ และช่วยกันเติมข้อมูล</p>
-        <div class="search-wrap" role="search"><svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="sr-only" for="search">ค้นหาชื่อหรือรหัสอาคาร</label><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="ค้นหาอาคาร คณะ หรือรหัส เช่น N9" aria-controls="places" aria-describedby="search-hint"/><kbd aria-hidden="true">/</kbd></div>
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span>
+        <span class="brand-name">KMUTT <strong>OpenMap</strong></span>
+        <button id="open-about" type="button" class="about-pill" aria-label="เกี่ยวกับ KMUTT OpenMap" aria-haspopup="dialog" aria-controls="about-dialog"><svg class="about-menu-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>เกี่ยวกับ</span><svg class="about-brand-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></button>
+      </div>
+        <div class="search-wrap" role="search"><svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="sr-only" for="search">ค้นหาชื่อหรือรหัสอาคาร</label><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="ค้นหาอาคาร คณะ หรือรหัส เช่น N9" aria-controls="places" aria-describedby="search-hint"/><kbd aria-hidden="true">/</kbd><span id="search-hint" class="sr-only">Enter เลือกผลแรก · ลูกศรลงไปที่รายชื่อ</span></div>
         <div id="symbols-hint" class="symbols-hint" hidden>
           <span id="hint-sample" aria-hidden="true"></span>
           <p role="status">เส้นประ = ตำแหน่งประมาณ</p>
@@ -36,27 +34,18 @@
           <button id="dismiss-symbols-hint" type="button" aria-label="ปิดคำแนะนำ">×</button>
         </div>
         <div id="directory-body" class="directory-body">
-          <p id="search-hint" class="search-hint">Enter เลือกผลแรก · ↓ ไปที่รายชื่อ</p>
-          <div class="filters" role="group" aria-label="ตัวกรองแผนที่และอาคาร"><button class="filter active" data-filter="all" aria-pressed="true">ทั้งหมด <span id="count-total">—</span></button><button id="mobile-services" type="button" class="filter" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".9"/></svg>ร้าน / บริการ</button><button class="filter" data-filter="north" aria-pressed="false"><span class="desktop-text">เหนือ</span><span class="mobile-text">ฝั่งเหนือ</span></button><button class="filter" data-filter="south" aria-pressed="false"><span class="desktop-text">ใต้</span><span class="mobile-text">ฝั่งใต้</span></button><button class="filter" data-filter="mapped" aria-pressed="false"><span class="desktop-text">มีพิกัด</span><span class="mobile-text">มีตำแหน่งบนแผนที่</span></button></div>
+          <div class="filters" role="group" aria-label="ตัวกรองแผนที่และอาคาร"><button class="filter active" data-filter="all" aria-pressed="true">ทั้งหมด <span id="count-total">—</span></button><button class="filter" data-filter="north" aria-pressed="false">ฝั่งเหนือ</button><button class="filter" data-filter="south" aria-pressed="false">ฝั่งใต้</button><button class="filter" data-filter="mapped" aria-pressed="false">มีตำแหน่ง</button><button id="mobile-services" type="button" class="filter" aria-pressed="false">ร้าน / บริการ</button></div>
           <div class="directory-results">
-          <details id="campus-services" class="campus-services"><summary>บริการในบางมดและใกล้เคียง <span class="muted">· ตามหลักฐานที่มี</span></summary><label for="poi-search">ค้นหาบริการ</label><input id="poi-search" type="search" placeholder="ชื่อร้านหรือบริการ" maxlength="120"/><p id="poi-count" role="status" aria-live="polite"></p><label for="poi-category">ประเภทบริการ</label><select id="poi-category"><option value="all">ทั้งหมด</option></select><label class="check-label"><input id="poi-open" type="checkbox"/> น่าจะเปิดตามเวลาที่บันทึก</label><div id="poi-results"></div><p id="poi-empty" class="hidden">ยังไม่มีข้อมูลในหมวดนี้หรือไม่ทราบเวลาทำการ</p><button id="suggest-place" class="secondary-action" type="button">เสนอข้อมูลบริการผ่าน GitHub</button></details>
-          <button id="open-legend" class="legend-link" type="button" aria-haspopup="dialog" aria-controls="legend-dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>คำอธิบายสัญลักษณ์บนแผนที่</button>
-          <div class="list-head"><span>รายชื่ออาคาร</span><span id="results-label" role="status" aria-live="polite">กำลังโหลด…</span></div>
+          <div class="list-head"><span id="results-label" role="status">กำลังโหลด…</span><button id="open-services" class="legend-link" type="button" aria-haspopup="dialog" aria-controls="services-dialog" hidden>ค้นหาบริการ</button><button id="open-legend" class="legend-link" type="button" aria-haspopup="dialog" aria-controls="legend-dialog">สัญลักษณ์หมายถึงอะไร</button></div>
           <div id="places" class="places"></div><div id="empty" class="empty hidden">ไม่พบอาคารที่ตรงกับคำค้น ลองชื่อย่อหรือรหัสอาคาร</div><button id="retry-data" class="secondary-action hidden" type="button">โหลดรายชื่อใหม่</button>
           </div>
-
-          <details class="data-gis"><summary>ข้อมูลแผนที่ · Data &amp; GIS</summary><p class="muted">ภาพจำลอง 3D จาก OSM · ไม่ใช่แบบสำรวจอาคาร</p>          <p id="coverage" class="coverage">กำลังโหลดรายชื่ออาคาร…</p>
-          <div id="storage-warning" class="notice hidden" role="status"></div>
-      <div class="height-select"><label for="height-mode">ความสูง 3D <span>ค่าประมาณเพื่อแสดงภาพ</span></label><select id="height-mode" disabled><option value="guarded">จำกัดค่าที่สูงผิดปกติ (ภาพจำลอง)</option><option value="osm">ค่าจากไทล์ OSM (อาจเป็นค่าประมาณ)</option></select></div>          <details class="quality-panel"><summary>ความครอบคลุมและข้อมูลที่รอตรวจสอบ</summary><p>การมีพิกัดไม่เท่ากับการสำรวจยืนยัน</p><div id="quality-metrics">กำลังโหลดรายงาน…</div><div id="unresolved-buildings"></div></details>
-          <button id="open-community" type="button" class="secondary-action">เสนอข้อมูล / แจ้งแก้ไข</button><div class="contribution-tools"><button id="export-drafts" type="button" class="secondary-action" disabled>ส่งออกข้อเสนอ <span id="draft-count">0</span></button><button id="export-recovery" class="secondary-action hidden" type="button">ส่งออกสำเนากู้คืน</button></div></details>
+          <div id="tablet-card-slot"></div>
         </div>
-      </div>
-      <footer class="sidebar-footer"><p><strong>Initiated by Firm Impulse · FIBO FRAB11</strong><br/>โครงการชุมชนนักศึกษา ไม่ใช่บริการทางการ<br/><a href="./docs/DATA-STATUS.md">หลักฐานและข้อจำกัดของข้อมูล</a></p></footer>
+      <footer class="directory-footer"><span>แผนที่ชุมชนโดยนักศึกษา · ไม่ใช่ข้อมูลทางการ</span><button id="open-about-sources" type="button" aria-haspopup="dialog" aria-controls="about-dialog">ที่มาข้อมูล</button></footer>
     </aside>
     <div class="map-tools" aria-label="เครื่องมือแผนที่">
-
-      <div class="map-mode" role="group" aria-label="มุมมองแผนที่"><button id="toggle3d" class="mode active" aria-pressed="true" disabled>3D</button><button id="reset-view" class="mode" aria-label="กลับมุมเริ่มต้น" disabled><span class="desktop-text">กลับมุมเริ่มต้น</span><svg class="mobile-text" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 13H8z" fill="currentColor"/><path d="M12 21 8 13h8z" fill="var(--muted)"/></svg></button></div>
-      <div class="tool-row"><button id="locate" class="round-tool" aria-label="แสดงตำแหน่งปัจจุบัน" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button><button id="map-legend" class="round-tool" type="button" aria-label="คำอธิบายสัญลักษณ์บนแผนที่" aria-haspopup="dialog" aria-controls="legend-dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="5" height="4" rx="1"/><path d="M12 7h8M12 16h8"/><circle cx="6.5" cy="16" r="2.5"/></svg></button><button id="theme-toggle" class="round-tool" aria-label="แผนที่กลางคืน" aria-pressed="false" disabled>☾</button></div>
+      <div class="tool-group zoom-tools" role="group" aria-label="ซูมแผนที่"><button id="zoom-in" type="button" aria-label="ซูมเข้า" disabled>＋</button><button id="zoom-out" type="button" aria-label="ซูมออก" disabled>－</button></div>
+      <div class="tool-group view-tools" role="group" aria-label="มุมมองแผนที่"><button id="toggle3d" type="button" aria-pressed="true" disabled>3D</button><button id="reset-view" type="button" aria-label="หมุนกลับทิศเหนือ" disabled><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 13H8z" fill="var(--accent-ink)"/><path d="M12 21 8 13h8z" fill="var(--muted)"/></svg></button><button id="locate" type="button" aria-label="แสดงตำแหน่งปัจจุบัน" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7.5"/></svg></button><button id="map-legend" type="button" aria-label="คำอธิบายสัญลักษณ์บนแผนที่" aria-haspopup="dialog" aria-controls="legend-dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="5" height="4" rx="1"/><path d="M12 7h8M12 16h8"/><circle cx="6.5" cy="16" r="2.5"/></svg></button></div>
     </div>
     <section id="detail" data-snap="peek" class="detail" aria-label="รายการและรายละเอียดอาคาร">
       <button id="sheet-handle" class="sheet-resize" type="button" aria-label="ขยายแถบรายการ" aria-controls="sheet-content" aria-expanded="false"><span class="handle"></span></button>
@@ -98,9 +87,40 @@
     </section>
     <dialog id="about-dialog" class="map-dialog" aria-labelledby="about-heading">
       <div class="editor-head"><h2 id="about-heading">เกี่ยวกับ KMUTT OpenMap</h2><button type="button" class="card-close" data-dismiss autofocus aria-label="ปิดเมนูเกี่ยวกับ">×</button></div>
-      <p>แผนที่ชุมชน ไม่ใช่ทางการ</p>
-      <div id="about-actions"><a class="github-link" href="https://github.com/Apichetfirm/KMUTT-OpenMap" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-      <div id="about-status"></div>
+      <p>แผนที่ 3D ของวิทยาเขตบางมด ทำโดยนักศึกษาเป็นโครงการชุมชน <strong>ไม่ใช่บริการทางการของ มจธ.</strong> ตำแหน่งบางส่วนเป็นค่าประมาณ ตรวจสอบหน้างานก่อนเดินทางเสมอ</p>
+      <h3>ความครบของข้อมูล</h3>
+      <div class="about-stats">
+        <div><strong id="about-mapped">—</strong><span>มีตำแหน่ง</span></div>
+        <div><strong id="about-surveyed">—</strong><span>สำรวจหน้างานแล้ว</span></div>
+        <div><strong id="about-services">—</strong><span>ร้าน / บริการ</span></div>
+      </div>
+      <details class="quality-panel"><summary>ความครอบคลุมและข้อมูลที่รอตรวจสอบ</summary><p>การมีพิกัดไม่เท่ากับการสำรวจยืนยัน</p><div id="quality-metrics">กำลังโหลดรายงาน…</div></details>
+      <h3>การแสดงผล</h3>
+      <div id="about-actions" class="about-menu">
+        <div class="about-item"><span id="theme-label">ธีม</span><div id="theme-toggle" class="segmented" role="group" aria-labelledby="theme-label"><button type="button" data-theme-choice="auto" aria-pressed="true">อัตโนมัติ</button><button type="button" data-theme-choice="light" aria-pressed="false">สว่าง</button><button type="button" data-theme-choice="dark" aria-pressed="false">มืด</button></div></div>
+        <div class="about-item"><span id="height-label">ความสูงอาคาร 3D</span><fieldset id="height-mode" class="segmented" aria-labelledby="height-label" aria-describedby="height-hint" disabled><button type="button" value="guarded" aria-pressed="true">จำกัดค่าผิดปกติ</button><button type="button" value="osm" aria-pressed="false">ตาม OSM</button></fieldset><span id="height-hint" class="sr-only">ความสูงโดยประมาณเพื่อแสดงภาพ</span></div>
+      </div>
+      <button id="overview-view" class="legend-link" type="button" disabled>กลับมุมเริ่มต้น</button>
+      <div id="storage-warning" class="notice hidden" role="status"></div>
+      <h3>ช่วยกันเติมข้อมูล</h3>
+      <div class="about-menu">
+        <button id="open-community" type="button" class="about-item" aria-haspopup="dialog" aria-controls="community-dialog">เสนอข้อมูล / แจ้งแก้ไข <small>เปิดฟอร์ม</small></button>
+        <button id="export-drafts" type="button" class="about-item" disabled>ส่งออกข้อเสนอในเครื่องนี้ <small><span id="draft-count">0</span> รายการ</small></button>
+        <button id="export-recovery" class="about-item hidden" type="button">ส่งออกสำเนากู้คืน</button>
+        <details class="unresolved-panel"><summary class="about-item">อาคารที่ยังรอตรวจสอบ <small id="unresolved-count">—</small></summary><div id="unresolved-buildings"></div></details>
+      </div>
+      <h3>ข้อมูลและโค้ด</h3>
+      <div class="about-menu">
+        <a class="about-item" href="./docs/DATA-STATUS.md">หลักฐานและข้อจำกัดของข้อมูล <small>DATA-STATUS ↗</small></a>
+        <details class="data-gis"><summary class="about-item">ข้อมูลแผนที่ · Data &amp; GIS <small>ดาวน์โหลด GeoJSON</small></summary><p class="muted">ภาพจำลอง 3D จาก OSM · ไม่ใช่แบบสำรวจอาคาร</p><p id="coverage" class="coverage">กำลังโหลดรายชื่ออาคาร…</p><p><a href="./data/buildings-geocoded.geojson" download>ดาวน์โหลด GeoJSON อาคาร</a></p></details>
+        <a class="about-item github-link" href="https://github.com/Apichetfirm/KMUTT-OpenMap" target="_blank" rel="noopener noreferrer">ซอร์สโค้ด <small>GitHub ↗</small></a>
+      </div>
+      <div id="about-status"><span id="map-status" role="status">กำลังโหลดแผนที่…</span><button id="retry-map" class="secondary-action hidden" type="button">โหลดแผนที่ใหม่</button></div>
+      <p class="about-credit">Initiated by Firm Impulse · FIBO FRAB11<br/>แผนที่ © OpenStreetMap contributors (ODbL) · ไทล์ OpenFreeMap / OpenMapTiles</p>
+    </dialog>
+    <details hidden id="campus-services" class="campus-services"><summary>บริการในบางมดและใกล้เคียง</summary><div id="service-directory"><label for="poi-search">ค้นหาบริการ</label><input id="poi-search" type="search" placeholder="ชื่อร้านหรือบริการ" maxlength="120"/><p id="poi-count" role="status" aria-live="polite"></p><label for="poi-category">ประเภทบริการ</label><select id="poi-category"><option value="all">ทั้งหมด</option></select><label class="check-label"><input id="poi-open" type="checkbox"/> น่าจะเปิดตามเวลาที่บันทึก</label><div id="poi-results"></div><p id="poi-empty" class="hidden">ยังไม่มีข้อมูลในหมวดนี้หรือไม่ทราบเวลาทำการ</p><button id="suggest-place" class="secondary-action" type="button">เสนอข้อมูลบริการผ่าน GitHub</button></div></details>
+    <dialog id="services-dialog" class="map-dialog" aria-labelledby="services-heading">
+      <div class="editor-head"><h2 id="services-heading">บริการในบางมดและใกล้เคียง</h2><button type="button" class="card-close" data-dismiss aria-label="ปิดรายการบริการ">×</button></div>
     </dialog>
     <dialog id="legend-dialog" class="map-dialog" aria-labelledby="legend-heading">
       <h2 id="legend-heading">สัญลักษณ์บนแผนที่</h2>
@@ -118,7 +138,6 @@
     <dialog id="community-dialog" aria-labelledby="community-heading"><div class="editor-head"><h2 id="community-heading">เสนอข้อมูลให้ชุมชนตรวจสอบ</h2><button id="close-community" type="button" aria-label="ปิดแบบฟอร์มข้อเสนอ">×</button></div><p>บันทึกเฉพาะในเครื่องนี้ ตรวจข้อมูลก่อนส่งออกหรือเปิด GitHub ด้วยตนเอง ไม่ใส่ข้อมูลส่วนบุคคลหรือพื้นที่จำกัดการเข้าถึง</p><form id="community-form"><label for="community-type">ประเภทข้อเสนอ</label><select id="community-type"></select><label for="community-target">รหัสอาคารหรือบริการ (ถ้ามี)</label><input id="community-target" maxlength="100"/><label for="community-title">หัวข้อ</label><input id="community-title" required maxlength="160"/><label for="community-details">รายละเอียด / เวลาที่เสนอ / หลักฐาน</label><textarea id="community-details" required maxlength="3000" rows="4"></textarea><label for="community-source">ลิงก์อ้างอิง HTTP(S) (ถ้ามี)</label><input id="community-source" type="url"/><div class="coordinate-inputs"><label>ละติจูด (ถ้ามี)<input id="community-lat" type="number" step="any"/></label><label>ลองจิจูด (ถ้ามี)<input id="community-lng" type="number" step="any"/></label></div><button type="submit" class="primary-action">ตรวจทานข้อเสนอก่อนบันทึก / ส่งออก</button></form><p id="community-feedback" role="status" aria-live="polite"></p><pre id="community-preview" aria-live="polite"></pre><div class="edit-actions"><button id="community-save" disabled>บันทึกในเครื่อง</button><button id="community-export" disabled>ส่งออกข้อเสนอนี้</button><button id="community-github" disabled>เตรียม GitHub Issue</button></div><p id="community-warning" role="status"></p><button id="community-recovery" class="hidden">ส่งออกสำเนากู้คืน</button><h3>ข้อเสนอในเครื่อง</h3><div id="community-list"></div><button id="community-export-all" class="secondary-action" disabled>ส่งออกข้อเสนอทั้งหมด</button></dialog>
     <section id="map-editor-banner" class="map-editor-banner hidden" aria-labelledby="proposal-title"><form id="proposal-form"><div class="editor-head"><strong id="proposal-title">เสนอพิกัด <span id="mapping-code"></span></strong><button id="cancel-mapping" type="button">ยกเลิก</button></div><p id="proposal-preview" role="status">แตะบนแผนที่เพื่อดูตัวอย่าง</p><div class="coordinate-inputs"><label>ละติจูด<input id="proposal-lat" type="number" step="any" min="13.61" max="13.69" required/></label><label>ลองจิจูด<input id="proposal-lng" type="number" step="any" min="100.45" max="100.54" required/></label></div><label for="candidate-footprint">รูปทรงจากแหล่งข้อมูล (ยังไม่ผ่านการรับรอง)</label><select id="candidate-footprint"><option value="">เลือกจุดบนแผนที่หรือกรอกพิกัด</option></select><p id="candidate-source" class="muted"></p><label for="proposal-evidence">หลักฐานหรือคำอธิบาย (ไม่บังคับ)</label><textarea id="proposal-evidence" maxlength="2000" rows="2" placeholder="ที่มา วันที่สังเกต หรือเหตุผลที่เสนอจุดนี้"></textarea><div class="edit-actions"><button id="preview-coordinates" type="button">ดูตัวอย่างพิกัด</button><button id="confirm-mapping" type="submit" disabled>ยืนยันข้อเสนอในเครื่อง</button></div></form></section>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-    <div class="bottom-status"><span id="map-status" role="status">กำลังโหลดแผนที่…</span><button id="retry-map" class="hidden" type="button">โหลดแผนที่ใหม่</button><span class="status-right">Initiated by Firm Impulse · FIBO FRAB11 · Preview v0.5 RC</span></div>
   </div>
   <noscript>เปิด JavaScript เพื่อค้นหารายชื่ออาคาร หรือดูข้อมูลใน GitHub ของโครงการ</noscript>
   <script type="module" src="./src/main.mjs"></script>

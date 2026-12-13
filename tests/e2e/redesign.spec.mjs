@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {fixture,openGIS,closeAbout,changeTheme,expandCard} from './fixture.mjs';
+import {fixture,openAbout,openGIS,closeAbout,changeTheme,expandCard} from './fixture.mjs';
 
 test('all 35 detail cards retain canonical identities, uncertainty and safe actions',async({page})=>{
  test.setTimeout(120000);
@@ -31,12 +31,14 @@ test('daylight UI, GIS disclosure, theme and home camera survive style changes',
  const errors=await fixture(page);await page.goto('/KMUTT-OpenMap/');await expect(page.locator('#toggle3d')).toBeEnabled();
  await expect(page.locator('.place').first()).toHaveAttribute('data-code','N9');
  await expect(page.locator('#height-mode')).toBeHidden();await openGIS(page);await expect(page.locator('#height-mode')).toBeVisible();
- await page.locator('#height-mode').selectOption('osm');await closeAbout(page);await changeTheme(page);await expect(page.locator('#theme-toggle')).toBeEnabled();
+ await page.locator('#height-mode [value=osm]').click();await closeAbout(page);await changeTheme(page);
  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
  expect(await page.evaluate(()=>window.__map.getPaintProperty('campus-3d','fill-extrusion-opacity'))).toBe(1);
- await changeTheme(page);await expect(page.locator('#theme-toggle')).toBeEnabled();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+ await changeTheme(page);await expect(page.locator('html')).toHaveAttribute('data-theme','light');
  await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#reset-view').click();
- expect(await page.evaluate(()=>window.__map.getBearing())).toEqual(await page.locator('#open-about').isVisible()?0:-24);
+ expect(await page.evaluate(()=>window.__map.getBearing())).toBe(0);
+ await openAbout(page);await page.locator('#overview-view').click();
+ expect(await page.evaluate(()=>window.__map.getBearing())).toBe(-24);
  expect(errors).toEqual([]);
 });
 

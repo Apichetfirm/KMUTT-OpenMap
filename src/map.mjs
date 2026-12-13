@@ -53,7 +53,7 @@ export function styleBasemap(map,dark=false) {
   for(const l of map.getStyle()?.layers||[]) {
     if(l.id.startsWith('campus-'))continue;
     const source=l['source-layer'];
-    if(l.type==='background'&&!dark)map.setPaintProperty(l.id,'background-color','#f4f1ea');
+    if(l.type==='background')map.setPaintProperty(l.id,'background-color',dark?'#172b35':'#f4f1ea');
     if(l.type==='fill') {
       const color=source==='water'?(dark?'#294856':'#a8c5c6'):
         ['park','landcover'].includes(source)?(dark?'#273e36':'#dce3cd'):
@@ -61,12 +61,19 @@ export function styleBasemap(map,dark=false) {
       if(color)map.setPaintProperty(l.id,'fill-color',color);
     }
     if(l.type==='line'&&source==='waterway')map.setPaintProperty(l.id,'line-color',dark?'#355866':'#a8c5c6');
+    if(dark&&l.type==='line'&&source==='transportation'&&/^(road|highway)/.test(l.id)){
+      map.setPaintProperty(l.id,'line-color',l.id.endsWith('_casing')?'#172b35':'#49616a');
+    }
     if(!dark&&l.type==='line'&&source==='transportation'&&
       /^(road|bridge|tunnel)_(motorway(_link)?|trunk_primary|secondary_tertiary|link)(_casing)?$/.test(l.id)){
       map.setPaintProperty(l.id,'line-color',l.id.endsWith('_casing')?'#ded8cd':'#fffdf8');
     }
     if(l.type==='symbol'&&(source==='poi'||/shield/.test(l.id)))map.setLayoutProperty(l.id,'visibility','none');
     if(l.type==='symbol'&&source==='place')map.setPaintProperty(l.id,'text-opacity',0.65);
+    if(dark&&l.type==='symbol'&&source==='transportation_name'){
+      map.setPaintProperty(l.id,'text-color','#bdc8c8');
+      map.setPaintProperty(l.id,'text-halo-color','#172b35');
+    }
   }
 }
 export function installMapLayers(map,state) {
