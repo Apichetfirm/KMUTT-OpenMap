@@ -71,7 +71,12 @@ export function setupBuildingSheet({sheet,handle,headings,app,onChange}) {
 export function setupPoiSheet(panel,onChange) {
   const handle=panel.querySelector('.sheet-resize'),levels=['peek','half','full'];
   let start=null,dragged=false;
-  const set=snap=>{panel.dataset.snap=snap;handle.setAttribute('aria-expanded',String(snap==='full'));onChange();};
+  const set=snap=>{
+    panel.dataset.snap=snap;
+    handle.setAttribute('aria-label',(snap==='full'?'ย่อ':'ขยาย')+'รายละเอียดบริการ');
+    handle.setAttribute('aria-expanded',String(snap!=='peek'));
+    onChange();
+  };
   const index=()=>levels.indexOf(panel.dataset.snap);
   handle.addEventListener('click',event=>{
     if(dragged&&event.detail>0){dragged=false;return;}
@@ -88,4 +93,5 @@ export function setupPoiSheet(panel,onChange) {
     if(!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
     event.preventDefault();set(event.key==='Home'?'peek':event.key==='End'?'full':levels[Math.max(0,Math.min(2,index()+(event.key==='ArrowUp'?1:-1)))]);
   });
+  return {set};
 }

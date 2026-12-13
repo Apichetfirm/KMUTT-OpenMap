@@ -103,9 +103,13 @@ export function installMapLayers(map,state) {
       'fill-extrusion-base':zoomHeight(extrusionBase(state.heightMode)),'fill-extrusion-vertical-gradient':true}},before);
   source(map,'campus-uncertainty',collection([]));
   layer(map,{id:'campus-uncertainty-fill',type:'fill',source:'campus-uncertainty',
-    paint:{'fill-color':palette.selected,'fill-opacity':RING_OPACITY,'fill-antialias':false}});
+    paint:{'fill-color':palette.selected,'fill-opacity':['interpolate',['linear'],['zoom'],16,RING_OPACITY,18,0.025,20,0.01],'fill-antialias':false}});
+  // Keep each dash legible where the ring crosses roads or bright 3D rooftops.
+  const casingWidth=RING_WIDTH+1;
+  layer(map,{id:'campus-uncertainty-casing',type:'line',source:'campus-uncertainty',
+    paint:{'line-color':palette.surface,'line-width':casingWidth,'line-dasharray':RING_DASH.map(d=>d*RING_WIDTH/casingWidth)}});
   layer(map,{id:'campus-uncertainty',type:'line',source:'campus-uncertainty',
-    paint:{'line-color':palette.selectedLine,'line-width':RING_WIDTH,'line-dasharray':RING_DASH}});
+    paint:{'line-color':palette.uncertaintyLine,'line-width':RING_WIDTH,'line-dasharray':RING_DASH}});
   source(map,'campus-drafts',collection(state.drafts.map(p=>({type:'Feature',properties:{id:p.building_code},geometry:{type:'Point',coordinates:p.coordinates}}))));
   layer(map,{id:'campus-drafts',type:'circle',source:'campus-drafts',paint:{'circle-radius':10,'circle-color':'#547eac','circle-opacity':0.75,'circle-stroke-width':2,'circle-stroke-color':palette.surface}});
   // Route visualization source stays empty until a sufficiently reviewed graph/entrance workflow is available.

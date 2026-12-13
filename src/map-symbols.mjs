@@ -13,8 +13,8 @@ const categories=new Map([
 export const serviceGroup=category=>categories.get(category)??'info';
 
 export const PIN_CENTER_Y=-20;
-export const RING_OPACITY=0.08;
-export const RING_WIDTH=1.4;
+export const RING_OPACITY=0.04;
+export const RING_WIDTH=1.5;
 export const RING_DASH=[2,2];
 
 // Draw the SVG path geometry directly into the same high-resolution images used by the map and legend.
@@ -40,7 +40,7 @@ export function createMapSymbols() {
   const color=token=>style.getPropertyValue(token).trim();
   const palette={surface:color('--surface'),ink:color('--ink'),line:color('--pin-line'),selected:color('--accent'),
     selectedInk:color('--selected-ink'),selectedLine:color('--accent-ink'),poi:color('--poi'),poiInk:color('--poi-ink'),
-    poiRing:color('--poi-ring')};
+    poiRing:color('--poi-ring'),uncertaintyLine:color('--focus')};
   const pixelRatio=Math.max(2,window.devicePixelRatio);
   const rasterLength=length=>Math.round(length*pixelRatio);
   const images=new Map();
@@ -95,7 +95,7 @@ export function createMapSymbols() {
     ctx.globalAlpha=RING_OPACITY;
     circle(ctx,12,12,9,palette.selected);
     ctx.globalAlpha=1;
-    ctx.strokeStyle=palette.selectedLine;
+    ctx.strokeStyle=palette.uncertaintyLine;
     ctx.lineWidth=RING_WIDTH;
     ctx.stroke();
   });

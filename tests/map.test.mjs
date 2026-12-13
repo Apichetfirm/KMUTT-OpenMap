@@ -14,7 +14,7 @@ function fakeMap() {
  setPaintProperty:(id,k,v)=>{style.layers.find(l=>l.id===id).paint[k]=v;}};
 }
 const state={official:[],footprints:{type:'FeatureCollection',features:[]},visiblePlaces:[],drafts:[],is3d:true,heightMode:'guarded',dark:false,selected:null,
- symbols:{palette:{selected:'#b94712',selectedInk:'#fff',selectedLine:'#b94712',poiInk:'#fff',ink:'#282b29',surface:'#fffefa'}}};
+ symbols:{palette:{selected:'#b94712',selectedInk:'#fff',selectedLine:'#b94712',uncertaintyLine:'#a93d0b',poiInk:'#fff',ink:'#282b29',surface:'#fffefa'}}};
 test('repeated layer installation reuses basemap source and leaves one visible extrusion',()=>{
  const map=fakeMap();installMapLayers(map,state);installMapLayers(map,state);
  assert.equal(map.getStyle().layers.filter(l=>l.type==='fill-extrusion'&&l.layout?.visibility!=='none').length,1);
@@ -77,8 +77,10 @@ test('campus pin tiers come from the published catalog and selection paints a 35
  const features=()=>map.getStyle().sources['campus-uncertainty'].data.features;
  const [north]=features()[0].geometry.coordinates[0];
  assert.ok(Math.abs((north[1]-n9.coordinates[1])*Math.PI/180*6371008.8-35)<0.01);
- assert.equal(map.getLayer('campus-uncertainty-fill').paint['fill-opacity'],0.08);
- assert.equal(map.getLayer('campus-uncertainty').paint['line-width'],1.4);
+ assert.deepEqual(map.getLayer('campus-uncertainty-fill').paint['fill-opacity'],
+   ['interpolate',['linear'],['zoom'],16,0.04,18,0.025,20,0.01]);
+ assert.equal(map.getLayer('campus-uncertainty').paint['line-width'],1.5);
+ assert.equal(map.getLayer('campus-uncertainty').paint['line-color'],'#a93d0b');
  updateSelection(map,buildings.find(b=>b.id==='N10'),state);assert.deepEqual(features(),[]);
  assert.deepEqual(validateStyleMin(map.getStyle()),[]);
 });

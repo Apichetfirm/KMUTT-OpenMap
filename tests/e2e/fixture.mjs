@@ -9,7 +9,12 @@ export async function fixture(page,{cdnFailure=false,dataFailure=false,realRunti
     return route.fulfill({contentType:'application/javascript',body:`export * from '${origin}/node_modules/maplibre-gl/dist/maplibre-gl.mjs';
       import {Map} from '${origin}/node_modules/maplibre-gl/dist/maplibre-gl.mjs';
       const on=Map.prototype.on;Map.prototype.on=function(...a){window.__map=this;return on.apply(this,a)};
-      const fly=Map.prototype.flyTo;Map.prototype.flyTo=function(options){window.__camera=options;return fly.call(this,options)};`});
+      for(const method of ['flyTo','jumpTo']){
+        const move=Map.prototype[method];Map.prototype[method]=function(options){
+          if(options?.center){window.__camera=options;window.__cameraMethod=method;}
+          return move.call(this,options);
+        };
+      }`});
    }
    if(dataFailure&&url.pathname.endsWith('/data/buildings.json'))return route.fulfill({status:503,body:'unavailable'});
    return route.continue();

@@ -16,7 +16,7 @@ test('desktop uses five directory sections and centers a selected pin between th
   const errors=await fixture(page);
   await page.goto('/');
   await expect(page.locator('#toggle3d')).toBeEnabled();
-  await expect(page.getByRole('status').filter({hasText:buildings.length+' อาคาร'})).toBeVisible();
+  await expect(page.locator('#results-label')).toHaveText(buildings.length+' อาคาร');
   await expect(page.locator('.topbar,.header-status,.eyebrow,.intro,.sidebar-footer,.sidebar .data-gis,.sidebar .campus-services')).toHaveCount(0);
   await expect(page.locator('h1')).toHaveClass('sr-only');
   await expect(page.locator('#search')).toHaveAttribute('aria-describedby','search-hint');

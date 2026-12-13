@@ -1,6 +1,6 @@
 import {COMMUNITY_KEY,CONTRIBUTION_TYPES,validateContribution,readCommunity,saveCommunity,contributionPackage,reviewIssueURL} from './contributions.mjs';
 /** Independent local store: legacy coordinate proposals are never migrated or overwritten. */
-export function setupCommunity({toast,download,getContext}) {
+export function setupCommunity({announce,toast,download,getContext}) {
  const $=id=>document.getElementById(id),dialog=$('community-dialog'),form=$('community-form');let store=null;
  try{store=localStorage;}catch{}
  const notify=message=>{$('community-feedback').textContent=message;toast(message);};
@@ -35,6 +35,7 @@ export function setupCommunity({toast,download,getContext}) {
   const p={id:editing?.id||crypto.randomUUID(),type:$('community-type').value,title:$('community-title').value.trim(),target_id:$('community-target').value.trim(),details:$('community-details').value.trim(),source_url:$('community-source').value.trim()||null,coordinates:lat&&lng?[Number(lng),Number(lat)]:null,review_status:'community-reported-unreviewed',created_at:editing?.created_at||new Date().toISOString()};
   if(!validateContribution(p)){notify('ข้อมูลข้อเสนอไม่ถูกต้อง ตรวจพิกัดและลิงก์ HTTP(S)');return;}
   pending=p;$('community-preview').textContent=contributionPackage([p]);for(const id of ['community-save','community-export','community-github'])$(id).disabled=false;
+  announce('ตรวจทานข้อเสนอได้แล้ว');
  });
  $('community-save').addEventListener('click',async()=>{if(pending&&await persist([pending,...drafts.filter(d=>d.id!==pending.id)])){editing=pending;}});
  $('community-export').addEventListener('click',()=>{if(pending)download(contributionPackage([pending]),'kmutt-community-unreviewed.json');});
