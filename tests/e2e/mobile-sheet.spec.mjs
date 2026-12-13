@@ -86,7 +86,7 @@ test('mobile cards expose the right actions and map uncertainty without scrollin
       await checkMapControls();
       if(tier!=='none'){
         expect(await page.evaluate(()=>window.__camera.padding.bottom)).toBe(304);
-        await expect(page.locator('.selected-pin')).toHaveText(code);
+        await expect(page.locator('.selected-pin')).toHaveAccessibleName(new RegExp(`^${code} ·`));
       }else{
         await expect(page.locator('#directions')).toBeHidden();
         await expect(page.locator('#toast')).toContainText('อาคารนี้ยังไม่มีหมุดบนแผนที่');
@@ -117,7 +117,8 @@ test('legend and building explainer trap focus, restore it on Escape and show pu
   const legend=page.locator('#legend-dialog'),opener=page.locator('#open-legend');
   await opener.click();
   await expect(legend.locator('[data-dismiss]')).toBeFocused();
-  await expect(legend.locator('.legend-row p span')).toHaveText([' · 0 อาคาร',' · 3 อาคาร',' · 17 อาคาร',' · 15 อาคาร']);
+  await expect(legend.locator('.legend-count')).toHaveText(['3 อาคาร','17 อาคาร'].map(text=>'· '+text));
+  await expect(legend.locator('#legend-unmapped')).toContainText('อีก 15 อาคาร');
   await page.keyboard.press('Tab');
   await expect(legend.locator('[data-dismiss]')).toBeFocused();
   await page.keyboard.press('Escape');

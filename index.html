@@ -29,12 +29,18 @@
         <h1>รู้จักบางมด<span>ทีละอาคาร</span></h1>
         <p class="intro">35 อาคาร · ค้นหา สำรวจ และช่วยกันเติมข้อมูล</p>
         <div class="search-wrap" role="search"><svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label class="sr-only" for="search">ค้นหาชื่อหรือรหัสอาคาร</label><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="ค้นหาอาคาร คณะ หรือรหัส เช่น N9" aria-controls="places" aria-describedby="search-hint"/><kbd aria-hidden="true">/</kbd></div>
+        <div id="symbols-hint" class="symbols-hint" hidden>
+          <span id="hint-sample" aria-hidden="true"></span>
+          <p role="status">เส้นประ = ตำแหน่งประมาณ</p>
+          <button id="hint-legend" type="button" aria-haspopup="dialog" aria-controls="legend-dialog">ดูสัญลักษณ์</button>
+          <button id="dismiss-symbols-hint" type="button" aria-label="ปิดคำแนะนำ">×</button>
+        </div>
         <div id="directory-body" class="directory-body">
           <p id="search-hint" class="search-hint">Enter เลือกผลแรก · ↓ ไปที่รายชื่อ</p>
-          <div class="filters" role="group" aria-label="ตัวกรองอาคาร"><button class="filter active" data-filter="all" aria-pressed="true">ทั้งหมด <span id="count-total">—</span></button><button class="filter" data-filter="north" aria-pressed="false"><span class="desktop-text">เหนือ</span><span class="mobile-text">ฝั่งเหนือ</span></button><button class="filter" data-filter="south" aria-pressed="false"><span class="desktop-text">ใต้</span><span class="mobile-text">ฝั่งใต้</span></button><button class="filter" data-filter="mapped" aria-pressed="false"><span class="desktop-text">มีพิกัด</span><span class="mobile-text">มีตำแหน่งบนแผนที่</span></button><button id="mobile-services" type="button" class="filter mobile-text" aria-expanded="false" aria-controls="campus-services">ร้าน / บริการ</button></div>
+          <div class="filters" role="group" aria-label="ตัวกรองแผนที่และอาคาร"><button class="filter active" data-filter="all" aria-pressed="true">ทั้งหมด <span id="count-total">—</span></button><button id="mobile-services" type="button" class="filter" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".9"/></svg>ร้าน / บริการ</button><button class="filter" data-filter="north" aria-pressed="false"><span class="desktop-text">เหนือ</span><span class="mobile-text">ฝั่งเหนือ</span></button><button class="filter" data-filter="south" aria-pressed="false"><span class="desktop-text">ใต้</span><span class="mobile-text">ฝั่งใต้</span></button><button class="filter" data-filter="mapped" aria-pressed="false"><span class="desktop-text">มีพิกัด</span><span class="mobile-text">มีตำแหน่งบนแผนที่</span></button></div>
           <div class="directory-results">
           <details id="campus-services" class="campus-services"><summary>บริการในบางมดและใกล้เคียง <span class="muted">· ตามหลักฐานที่มี</span></summary><label for="poi-search">ค้นหาบริการ</label><input id="poi-search" type="search" placeholder="ชื่อร้านหรือบริการ" maxlength="120"/><p id="poi-count" role="status" aria-live="polite"></p><label for="poi-category">ประเภทบริการ</label><select id="poi-category"><option value="all">ทั้งหมด</option></select><label class="check-label"><input id="poi-open" type="checkbox"/> น่าจะเปิดตามเวลาที่บันทึก</label><div id="poi-results"></div><p id="poi-empty" class="hidden">ยังไม่มีข้อมูลในหมวดนี้หรือไม่ทราบเวลาทำการ</p><button id="suggest-place" class="secondary-action" type="button">เสนอข้อมูลบริการผ่าน GitHub</button></details>
-          <button id="open-legend" class="legend-link" type="button" aria-haspopup="dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>สัญลักษณ์ท้ายชื่อ = ความแม่นยำตำแหน่ง</button>
+          <button id="open-legend" class="legend-link" type="button" aria-haspopup="dialog" aria-controls="legend-dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>คำอธิบายสัญลักษณ์บนแผนที่</button>
           <div class="list-head"><span>รายชื่ออาคาร</span><span id="results-label" role="status" aria-live="polite">กำลังโหลด…</span></div>
           <div id="places" class="places"></div><div id="empty" class="empty hidden">ไม่พบอาคารที่ตรงกับคำค้น ลองชื่อย่อหรือรหัสอาคาร</div><button id="retry-data" class="secondary-action hidden" type="button">โหลดรายชื่อใหม่</button>
           </div>
@@ -49,8 +55,8 @@
     </aside>
     <div class="map-tools" aria-label="เครื่องมือแผนที่">
 
-      <div class="map-mode" role="group" aria-label="มุมมองแผนที่"><button id="toggle3d" class="mode active" aria-pressed="true" disabled>3D</button><button id="reset-view" class="mode" aria-label="กลับมุมเริ่มต้น" disabled><span class="desktop-text">กลับมุมเริ่มต้น</span><svg class="mobile-text" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 13H8z" fill="var(--accent-ink)"/><path d="M12 21 8 13h8z" fill="currentColor"/></svg></button></div>
-      <div class="tool-row"><button id="theme-toggle" class="round-tool" aria-label="แผนที่กลางคืน" aria-pressed="false" disabled>☾</button><button id="locate" class="round-tool" aria-label="แสดงตำแหน่งปัจจุบัน" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button></div>
+      <div class="map-mode" role="group" aria-label="มุมมองแผนที่"><button id="toggle3d" class="mode active" aria-pressed="true" disabled>3D</button><button id="reset-view" class="mode" aria-label="กลับมุมเริ่มต้น" disabled><span class="desktop-text">กลับมุมเริ่มต้น</span><svg class="mobile-text" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 16 13H8z" fill="currentColor"/><path d="M12 21 8 13h8z" fill="var(--muted)"/></svg></button></div>
+      <div class="tool-row"><button id="locate" class="round-tool" aria-label="แสดงตำแหน่งปัจจุบัน" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button><button id="map-legend" class="round-tool" type="button" aria-label="คำอธิบายสัญลักษณ์บนแผนที่" aria-haspopup="dialog" aria-controls="legend-dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="5" height="4" rx="1"/><path d="M12 7h8M12 16h8"/><circle cx="6.5" cy="16" r="2.5"/></svg></button><button id="theme-toggle" class="round-tool" aria-label="แผนที่กลางคืน" aria-pressed="false" disabled>☾</button></div>
     </div>
     <section id="detail" data-snap="peek" class="detail" aria-label="รายการและรายละเอียดอาคาร">
       <button id="sheet-handle" class="sheet-resize" type="button" aria-label="ขยายแถบรายการ" aria-controls="sheet-content" aria-expanded="false"><span class="handle"></span></button>
@@ -97,8 +103,12 @@
       <div id="about-status"></div>
     </dialog>
     <dialog id="legend-dialog" class="map-dialog" aria-labelledby="legend-heading">
-      <h2 id="legend-heading">ความแม่นยำของตำแหน่ง</h2><p id="legend-intro"></p>
-      <div id="legend-rows"></div><button class="card-secondary dialog-done" type="button" data-dismiss autofocus>ปิด</button>
+      <h2 id="legend-heading">สัญลักษณ์บนแผนที่</h2>
+      <h3>อาคาร</h3>
+      <div id="legend-buildings"></div><div class="legend-row legend-note"><p id="legend-unmapped"></p></div>
+      <h3>ร้าน / บริการ <span>(เปิดจากชิป “ร้าน / บริการ”)</span></h3>
+      <div id="legend-services"></div>
+      <div class="legend-actions"><button class="card-secondary dialog-done" type="button" data-dismiss autofocus>เข้าใจแล้ว</button></div>
     </dialog>
     <dialog id="explainer-dialog" class="map-dialog" aria-labelledby="explainer-heading">
       <h2 id="explainer-heading"></h2><p id="explainer-text"></p>

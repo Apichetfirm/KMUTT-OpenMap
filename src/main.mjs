@@ -5,7 +5,8 @@ import {candidateRendering,HEIGHT_PRESETS} from './heights.mjs';
 import {readDraftState,saveDrafts,putDraft,proposalFor,exportPackage,DRAFT_STORAGE_KEY,RECOVERY_STORAGE_KEY} from './mapping.mjs';
 import {placeURL,sharedPlace,buildingURL,sharedBuilding} from './sharing.mjs';
 import {PLACE_CATEGORIES,validatePlaces,filterPlaces,openingStatus} from './places.mjs';
-import {HOME,OVERVIEW,STYLES,installMapLayers,applyHeights,updateSelection,selectionShape,cameraOptions} from './map.mjs';
+import {HOME,OVERVIEW,STYLES,installMapLayers,applyHeights,updateSelection,selectionShape,cameraOptions,setServicesVisibility,syncBuildingLabelText} from './map.mjs';
+import {PIN_CENTER_Y,SERVICE_GROUPS,addSymbolImages,createMapSymbols,symbolSample} from './map-symbols.mjs';
 
 import {setupCommunity} from './community-ui.mjs';
 import {reviewIssueURL} from './contributions.mjs';
@@ -16,8 +17,9 @@ import {LOCATION_TIERS,locationTier,locationReference,tierBadge} from './locatio
 import {validateMedia,streetViewURL} from './building-evidence.mjs';
 const $=id=>document.getElementById(id);
 const emptyCollection=()=>({type:'FeatureCollection',features:[]});
+const servicesFromURL=()=>new URL(location.href).searchParams.get('services')==='1';
 const state={official:[],drafts:[],results:[],selected:null,filter:'all',map:null,maplibre:null,mapReady:false,
-  selectedMarker:null,previewMarker:null,locationMarker:null,is3d:true,dark:false,heightMode:'guarded',
+  selectedMarker:null,previewMarker:null,locationMarker:null,is3d:true,dark:false,heightMode:'guarded',servicesVisible:servicesFromURL(),symbols:null,
   selectedPlace:null,candidates:emptyCollection(),candidatePreview:emptyCollection(),graph:{nodes:[],edges:[]},route:emptyCollection(),mapping:null,pending:null,footprints:emptyCollection(),places:[],visiblePlaces:[],storage:null,draftRevision:null,returnFocus:null};
 const codes=()=>state.official.map(b=>b.id);
 const mobileLayout=matchMedia('(width < 670px)');
@@ -26,6 +28,7 @@ const app=$('app'),sheet=$('detail'),sheetContent=$('sheet-content'),card=$('bui
 const tools=document.querySelector('.map-tools');
 const placements=[
   [document.querySelector('.search-wrap'),document.querySelector('.topbar')],
+  [$('symbols-hint'),document.querySelector('.topbar')],
   [$('directory-body'),browse],
   [document.querySelector('.data-gis'),$('about-dialog')],
   [$('theme-toggle'),$('about-actions')],
@@ -106,7 +109,7 @@ function installAttribution() {
 }
 function syncMap() {
   if(!state.mapReady)return;
-  installMapLayers(state.map,state);updateSelection(state.map,state.selected,state);
+  installMapLayers(state.map,state);syncBuildingLabelText(state.map);updateSelection(state.map,state.selected,state);
 }
 function focusSelection() {
   if(state.selectedPlace)focusBuilding({coordinates:state.selectedPlace.geometry.coordinates});
@@ -260,13 +263,17 @@ function focusBuilding(b) {
 function renderSelectedMarker() {
   state.selectedMarker?.remove();state.selectedMarker=null;
   const b=state.selected,place=state.selectedPlace;
-  const tier=b?locationTier(b):'approx';
-  if(!state.mapReady||state.mapping||(!b&&!place)||tier==='none')return;
-  const coordinates=b?.coordinates||place.geometry.coordinates,id=b?.id||'POI';
-  const el=element('button','map-pin selected-pin',id);el.type='button';
-  el.setAttribute('aria-label',`${id} · ตำแหน่ง${LOCATION_TIERS[tier].label} · แสดงรายละเอียด`);
+  const tier=locationTier(b);
+  if(!state.mapReady||state.mapping||(!place&&tier==='none'))return;
+  const coordinates=b?.coordinates||place.geometry.coordinates;
+  const el=element('button','selected-pin');el.type='button';
+  el.append(element('span','sr-only',b?`${b.id} · ตำแหน่ง${LOCATION_TIERS[tier].label} · แสดงรายละเอียด`:`${place.properties.name} · แสดงรายละเอียด`));
   el.addEventListener('click',event=>{event.stopPropagation();place?showPlace(place,{updateURL:false}):select(b,{updateURL:false});});
-  state.selectedMarker=new state.maplibre.Marker({element:el,anchor:place?'bottom':'center'}).setLngLat(coordinates).addTo(state.map);
+  state.selectedMarker=new state.maplibre.Marker({element:el,offset:[0,place?0:PIN_CENTER_Y]}).setLngLat(coordinates).addTo(state.map);
+}
+function syncServices() {
+  $('mobile-services').setAttribute('aria-pressed',String(state.servicesVisible));
+  if(state.mapReady)setServicesVisibility(state.map,state.servicesVisible);
 }
 function refreshPlaces() {
   state.visiblePlaces=filterPlaces(state.places,{category:$('poi-category').value,query:$('poi-search').value,likelyOpen:$('poi-open').checked});
@@ -344,12 +351,22 @@ function onMapClick(event) {
     const features=state.map.getLayer('campus-building-hit')?state.map.queryRenderedFeatures(event.point,{layers:['campus-building-hit']}):[];
     previewPoint([event.lngLat.lng,event.lngLat.lat],features[0]);return;
   }
-  const features=state.map.queryRenderedFeatures(event.point,{layers:['campus-labels','campus-poi','campus-poi-clusters'].filter(id=>state.map.getLayer(id))});
-  const hit=features[0];if(!hit)return;
+  const map=state.map,{x,y}=event.point;
+  const layers=['campus-selected','campus-labels','campus-poi-selected','campus-poi','campus-poi-clusters'].filter(id=>map.getLayer(id));
+  const buildings=layers.filter(id=>id==='campus-selected'||id==='campus-labels');
+  const hit=map.queryRenderedFeatures(event.point,{layers})[0]||map.queryRenderedFeatures(
+    [[x-12,y-12],[x+12,y+12]],{layers:buildings}
+  ).map(feature=>{
+    const anchor=map.project(feature.geometry.coordinates);
+    return {feature,distance:Math.hypot(anchor.x-x,anchor.y+PIN_CENTER_Y-y)};
+  }).sort((a,b)=>a.distance-b.distance)[0]?.feature;
+  if(!hit)return;
   if(hit.layer.id==='campus-poi-clusters') {
-    state.map.getSource('campus-places').getClusterExpansionZoom(hit.properties.cluster_id).then(zoom=>state.map.easeTo({center:hit.geometry.coordinates,zoom,duration:reducedMotion()?0:500})).catch(()=>toast('ไม่สามารถขยายกลุ่มสถานที่ได้'));return;
+    map.getSource('campus-places').getClusterExpansionZoom(hit.properties.cluster_id).then(zoom=>{
+      if(state.map===map)map.easeTo({center:hit.geometry.coordinates,zoom,duration:reducedMotion()?0:300});
+    }).catch(()=>toast('ไม่สามารถขยายกลุ่มสถานที่ได้'));return;
   }
-  if(hit.layer.id==='campus-labels')select(state.official.find(b=>b.id===hit.properties.id));
+  if(buildings.includes(hit.layer.id))select(state.official.find(b=>b.id===hit.properties.building_code));
   else {const place=state.places.find(f=>String(f.id)===String(hit.properties.place_id||hit.id));if(place)showPlace(place);}
 }
 async function initMap() {
@@ -360,12 +377,13 @@ async function initMap() {
     try {
       const runtime=await import(`../vendor/maplibre-gl/maplibre-gl.mjs${attempt?'?retry='+attempt:''}`);
       if(attempt!==mapAttempt-1)return;state.maplibre=runtime;
-      const map=new state.maplibre.Map({container:'map',style:state.dark?STYLES.dark:STYLES.light,center:HOME,...OVERVIEW,pitch:state.is3d?OVERVIEW.pitch:0,padding:mobile()?{top:68,right:18,bottom:buildingSheet.height(),left:18}:{top:70,right:60,bottom:40,left:370},minZoom:11,maxZoom:20,
+      const map=new state.maplibre.Map({container:'map',style:state.dark?STYLES.dark:STYLES.light,center:HOME,...OVERVIEW,zoom:mobile()?16.1:OVERVIEW.zoom,pitch:state.is3d?OVERVIEW.pitch:0,padding:mobile()?{top:68,right:18,bottom:buildingSheet.height(),left:18}:{top:70,right:60,bottom:40,left:370},minZoom:11,maxZoom:20,
         canvasContextAttributes:{antialias:!mobile()},attributionControl:false});state.map=map;installAttribution();
       map.on('click',onMapClick);
+      map.on('zoom',()=>{if(state.mapReady)syncBuildingLabelText(map);});
       map.on('style.load',()=>{
         if(state.map!==map)return;
-        try {clearTimeout(watchdog);state.mapReady=true;syncMap();renderDetail();renderSelectedMarker();setMapControls(true);focusSelection();if(state.selectedPlace)$('poi-focus').disabled=false;
+        try {clearTimeout(watchdog);addSymbolImages(map,state.symbols);state.mapReady=true;syncMap();renderDetail();renderSelectedMarker();setMapControls(true);focusSelection();if(state.selectedPlace)$('poi-focus').disabled=false;
           $('map-status').textContent='แผนที่พร้อมใช้ · ตำแหน่งยังรอตรวจสอบ';$('retry-map').classList.add('hidden');
         }catch(error){state.mapReady=false;setMapControls(false);$('map-status').textContent='การแสดงแผนที่ยังไม่พร้อม';$('retry-map').classList.remove('hidden');toast('ค้นหารายชื่อยังใช้ได้ โปรดลองโหลดแผนที่ใหม่');}
       });
@@ -421,20 +439,51 @@ async function loadData() {
 function renderLegend() {
   const counts={surveyed:0,osm:0,approx:0,none:0};
   for(const b of state.official)counts[locationTier(b)]++;
-  $('legend-intro').textContent=counts.surveyed
-    ?'แต่ละจุดมีที่มาต่างกัน ดูระดับความแม่นยำก่อนใช้แผนที่เดินทาง'
-    :'เราบอกตรง ๆ ว่าแต่ละจุดบนแผนที่มาจากไหน เพราะยังไม่มีอาคารไหนที่สำรวจหน้างานครบ';
-  $('legend-rows').replaceChildren(...Object.entries(LOCATION_TIERS).map(([tier,{description}])=>{
+  const sample=(id,label)=>symbolSample(state.symbols,id,label);
+  const rowFor=(id,label,description,count)=>{
     const row=element('div','legend-row'),text=element('p','',description);
-    text.append(element('span','', ' · '+counts[tier]+' อาคาร'));
-    row.append(tierBadge(tier),text);
+    if(count!==undefined&&state.official.length)text.append(element('span','legend-count',` · ${count} อาคาร`));
+    row.append(sample(id,label),text);
     return row;
-  }));
+  };
+  const buildings=[
+    rowFor('pin-osm','N10','ตำแหน่งจาก OpenStreetMap',counts.osm),
+    rowFor('pin-approx','N9','ตำแหน่งโดยประมาณ อาจคลาดหลายสิบเมตร',counts.approx),
+    rowFor('pin-selected','N9','อาคารที่กำลังดู'),
+    rowFor('uncertainty-sample','','บริเวณที่อาคารน่าจะอยู่ (แสดงเมื่อเลือกอาคารที่ตำแหน่งโดยประมาณ)')
+  ];
+  if(counts.surveyed)buildings.splice(1,0,rowFor('pin-osm','N10','ตำแหน่งจากการสำรวจหน้างาน',counts.surveyed));
+  $('legend-buildings').replaceChildren(...buildings);
+  $('legend-unmapped').textContent=state.official.length?`อีก ${counts.none} อาคารยังไม่มีตำแหน่ง จึงไม่แสดงบนแผนที่ ดูได้ในรายการ`:'';
+  $('legend-services').replaceChildren(...Object.entries(SERVICE_GROUPS).map(([group,label])=>rowFor(`poi-${group}`,'',label)),
+    rowFor('poi-cluster','6','ตัวเลข = จำนวนร้านหรือบริการในบริเวณนั้น แตะเพื่อซูมเข้า'));
+  $('hint-sample').replaceChildren(sample('pin-approx'));
+}
+const hintKey='openmap.hint.symbols';
+function dismissSymbolsHint() {
+  try {localStorage.setItem(hintKey,'1');}catch{}
+  $('symbols-hint').hidden=true;
 }
 function setupEvents() {
-  for(const [trigger,id] of [['open-about','about-dialog'],['open-legend','legend-dialog'],['open-explainer','explainer-dialog']]){
-    const opener=$(trigger),dialog=$(id),close=dialog.querySelector('[data-dismiss]');
-    opener.addEventListener('click',()=>{dialog.showModal();close.focus();});
+  const hint=$('symbols-hint');
+  try {hint.hidden=localStorage.getItem(hintKey)==='1';}catch{hint.hidden=false;}
+  $('dismiss-symbols-hint').addEventListener('click',()=>{dismissSymbolsHint();$('map-legend').focus({preventScroll:true});});
+  hint.addEventListener('focusout',event=>{
+    if(hint.classList.contains('hint-seen')&&!hint.contains(event.relatedTarget))hint.hidden=true;
+  });
+  for(const [triggers,id] of [[['open-about'],'about-dialog'],[['open-legend','map-legend','hint-legend'],'legend-dialog'],[['open-explainer'],'explainer-dialog']]){
+    const dialog=$(id),close=dialog.querySelector('[data-dismiss]');
+    let opener;
+    for(const trigger of triggers)$(trigger).addEventListener('click',event=>{
+      opener=event.currentTarget;
+      if(id==='legend-dialog'){
+        dismissSymbolsHint();
+        if(trigger==='hint-legend')hint.hidden=false;
+      }
+      dialog.showModal();
+      close.focus({preventScroll:true});
+      dialog.scrollTop=0;
+    });
     close.addEventListener('click',()=>dialog.close());
     dialog.addEventListener('keydown',event=>{
       if(event.key!=='Tab')return;
@@ -446,7 +495,10 @@ function setupEvents() {
       (event.shiftKey?last:first).focus();
     });
     dialog.addEventListener('close',()=>{
-      if(!document.querySelector('dialog[open]')&&!opener.closest('[inert],.hidden'))opener.focus({preventScroll:true});
+      if(!document.querySelector('dialog[open]')&&!opener.closest('[inert],.hidden')){
+        opener.focus({preventScroll:true});
+        if(opener.id==='hint-legend')hint.classList.add('hint-seen');
+      }
     });
   }
   $('directory-body').querySelector('.filters').addEventListener('focusin',event=>{
@@ -456,12 +508,11 @@ function setupEvents() {
     if(chip.right>bounds.right)track.scrollLeft+=chip.right-bounds.right+8;
   });
   $('mobile-services').addEventListener('click',()=>{
-    const services=$('campus-services');
-    services.open=!services.open;
-    if(services.open&&sheet.dataset.snap==='peek')buildingSheet.set('half');
-  });
-  $('campus-services').addEventListener('toggle',()=> {
-    $('mobile-services').setAttribute('aria-expanded',String($('campus-services').open));
+    state.servicesVisible=!state.servicesVisible;
+    const url=new URL(location.href);
+    if(state.servicesVisible)url.searchParams.set('services','1');else url.searchParams.delete('services');
+    history.replaceState(history.state,'',url);
+    syncServices();
   });
   $('search').addEventListener('input',()=>{
     if(mobile()&&sheet.dataset.snap!=='half')buildingSheet.set('half');
@@ -558,8 +609,9 @@ function setupEvents() {
   $('theme-toggle').addEventListener('click',()=>{
     state.dark=!state.dark;document.documentElement.dataset.theme=state.dark?'dark':'light';
     document.querySelector('meta[name="theme-color"]').content=state.dark?'#172b35':'#f4f1ea';
+    state.symbols=createMapSymbols();renderLegend();
     updateThemeControl();
-    state.mapReady=false;setMapControls(false);state.map?.setStyle(state.dark?STYLES.dark:STYLES.light);
+    state.mapReady=false;setMapControls(false);state.map?.setStyle(state.dark?STYLES.dark:STYLES.light,{diff:false});
   });
   $('locate').addEventListener('click',()=>{
     if(!state.mapReady||!state.maplibre)return;
@@ -597,6 +649,7 @@ function setupEvents() {
     update();permission.addEventListener('change',update);
   }).catch(()=>{});
   window.addEventListener('popstate',()=>{
+    state.servicesVisible=servicesFromURL();syncServices();
     const poi=sharedPlace(location.href,state.places);if(poi.place){showPlace(poi.place,{updateURL:false});return;}
     const shared=sharedBuilding(location.href,state.official);
     if(shared.building)select(shared.building,{updateURL:false});
@@ -616,4 +669,4 @@ function setupEvents() {
 for(const [value,label] of Object.entries(PLACE_CATEGORIES)){const o=element('option','',label);o.value=value;$('poi-category').append(o);}
 setupCommunity({toast,download,getContext:()=>({type:state.selectedPlace?'opening-hours':'building-correction',target:state.selectedPlace?.id||state.selected?.id||'',title:state.selectedPlace?.properties.name||state.selected?.name_th||''})});
 setInterval(()=>{if(!document.hidden&&state.places.length)refreshPlaces();},60000);
-relocateControls();setupEvents();setMapControls(false);loadData();
+state.symbols=createMapSymbols();renderLegend();syncServices();relocateControls();setupEvents();setMapControls(false);loadData();

@@ -15,7 +15,7 @@ export async function fixture(page,{cdnFailure=false,dataFailure=false,realRunti
    return route.continue();
   }
   if(url.hostname==='tiles.openfreemap.org') {
-   if(url.pathname.includes('/styles/'))return route.fulfill({json:{version:8,glyphs:'https://tiles.openfreemap.org/test-glyphs/{fontstack}/{range}.pbf',sources:{},layers:[{id:'background',type:'background',paint:{'background-color':url.pathname.endsWith('dark')?'#172b35':'#e4eae5'}}]}});
+   if(url.pathname.includes('/styles/'))return route.fulfill({json:{version:8,sources:{},layers:[{id:'background',type:'background',paint:{'background-color':url.pathname.endsWith('dark')?'#172b35':'#e4eae5'}}]}});
    if(url.pathname==='/planet')return route.fulfill({json:{tilejson:'3.0.0',attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',tiles:['https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf'],minzoom:0,maxzoom:14,vector_layers:[{id:'building',fields:{render_height:'Number',render_min_height:'Number'}}]}});
    return route.fulfill({status:204,body:''});
   }
@@ -40,8 +40,9 @@ export async function changeTheme(page) {
 }
 
 export async function openServices(page) {
- if(await page.locator('#mobile-services').isVisible())await page.locator('#mobile-services').click();
- else await page.locator('.campus-services summary').click();
+ const handle=page.locator('#sheet-handle');
+ if(await handle.isVisible()&&await page.locator('#detail').getAttribute('data-snap')==='peek')await handle.click();
+ await page.locator('.campus-services summary').click();
 }
 
 export async function expandCard(page) {
