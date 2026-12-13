@@ -1,11 +1,13 @@
 import {zoomHeight,extrusionHeight,extrusionBase} from './heights.mjs';
-import {SCENES,addFacadeImages,appearanceColor,facadePattern,matchLandmarks,roofColor,selectedFacadePart,splitCampusBuildings,wallSignPoint} from './campus-scene.mjs';
+import {appearanceHeight} from './building-appearance.mjs';
+import {SCENES,addFacadeImages,appearanceColor,facadeMaterial,facadePattern,facadeRows,matchLandmarks,roofColor,selectedFacadePart,splitCampusBuildings,wallSignPoint} from './campus-scene.mjs';
 
 export const selectionAccent=time=>time==='night'?'#e89b69':'#d77743';
 const context='campus-context-3d';
 const roofs='campus-roofs';
 const plain='campus-untextured-3d';
 const walls='campus-3d';
+const bands='campus-facade-bands';
 const shadow='campus-grounding';
 const trunks='campus-tree-trunks';
 const canopies='campus-tree-canopies';
@@ -13,6 +15,7 @@ const signs='campus-wall-signs';
 const localSource='campus-building-parts';
 const empty={type:'FeatureCollection',features:[]};
 const inCampus=['==',['get','campus'],true];
+const patternedWalls=['all',inCampus,['!', ['has','facadeFloors']]];
 const campusParts=new WeakMap();
 
 export function updateSceneHeights(map,mode) {
@@ -24,6 +27,9 @@ export function updateSceneHeights(map,mode) {
  const cap=zoomHeight(['+',extrusionHeight(mode),0.12]);
  map.setPaintProperty(roofs,'fill-extrusion-height',cap);
  map.setPaintProperty(roofs,'fill-extrusion-base',cap);
+ const floorElevation=key=>zoomHeight(['+',extrusionBase(mode),['*',['get',key],['-',extrusionHeight(mode),extrusionBase(mode)]]]);
+ map.setPaintProperty(bands,'fill-extrusion-base',floorElevation('start'));
+ map.setPaintProperty(bands,'fill-extrusion-height',floorElevation('end'));
  map.setLayoutProperty(signs,'symbol-height-offset',['+', ['*',0.68,extrusionHeight(mode)], ['*',0.32,extrusionBase(mode)]]);
 }
 
@@ -37,7 +43,8 @@ export function selectSceneBuilding(map,shape) {
  if(parts.selected===key)return;
  parts.selected=key;
  const omitted=['!=',['id'],key];
- map.setFilter(walls,['all',inCampus,omitted]);
+ map.setFilter(walls,['all',patternedWalls,omitted]);
+ map.setFilter(bands,['!=',['get','parent'],key]);
  map.setFilter(roofs,['all',inCampus,omitted]);
  map.setFilter(plain,['any',['!',inCampus],['!',omitted]]);
 }
@@ -59,18 +66,40 @@ function signImage(map,{id,sign_text:text}) {
 }
 
 function refreshLandmarks(map,parts,state,time) {
- if(!parts.data||!state.appearances?.length)return;
+ if(!parts.data)return;
+ const previousData=parts.landmarkInputs?.[0];
  const inputs=[parts.data,state.appearances,state.official,state.footprints,state.candidates];
  if(inputs.every((value,i)=>value===parts.landmarkInputs?.[i]))return;
  parts.landmarkInputs=inputs;
- const matches=matchLandmarks(parts.data.features,state.appearances,state.official,state.footprints,state.candidates);
- const labels=[];
+ const matches=matchLandmarks(parts.data.features,state.appearances??[],state.official,state.footprints,state.candidates);
+ if(!matches.size&&!parts.hasLandmarks){
+   if(parts.data!==previousData)return map.getSource(localSource).setData(parts.data);
+   return;
+ }
+ parts.hasLandmarks=matches.size>0;
+ const labels=[],floorBands=[];
  const features=parts.data.features.map(feature=>{
    const appearance=matches.get(feature.id);
    if(!appearance)return feature;
    const properties={...feature.properties};
-   if(appearance.facade||appearance.accent){
-     properties.landmarkPattern=addFacadeImages(map,time,{appearance,material:properties.material,variant:properties.facade});
+   const building=state.official.find(row=>row.id===appearance.id);
+   const height=appearanceHeight(building,appearance);
+   properties.appearanceId=appearance.id;
+   if(height!=null)properties.render_height=height;
+   const material=appearance.facade_material?facadeMaterial({material:appearance.facade_material},appearance.id):properties.material;
+   const variant=properties.facade;
+   if(appearance.floors){
+     properties.facadeFloors=appearance.floors;
+     // These records describe whole buildings. Share the same base and top across roof, bands and sign.
+     properties.render_min_height=0;
+     for(const {start,end,band,row} of facadeRows(appearance.floors)){
+       const bandVariant=((row??0)+variant)%4;
+       const image=addFacadeImages(map,time,{appearance,material,variant:bandVariant,band});
+       floorBands.push({type:'Feature',geometry:feature.geometry,properties:{parent:feature.id,start,end,band,image,
+         render_height:height,render_min_height:0}});
+     }
+   }else if(appearance.facade||appearance.facade_material||appearance.accent){
+     properties.landmarkPattern=addFacadeImages(map,time,{appearance,material,variant});
    }
    if(appearance.roof)properties.landmarkRoof=appearanceColor(appearance.roof,time);
    const coordinates=appearance.sign_text&&wallSignPoint(feature.geometry);
@@ -81,8 +110,11 @@ function refreshLandmarks(map,parts,state,time) {
    }
    return {...feature,properties};
  });
- map.getSource(localSource).setData({type:'FeatureCollection',features});
- map.getSource(signs).setData({type:'FeatureCollection',features:labels});
+ return Promise.all([
+   map.getSource(localSource).setData({type:'FeatureCollection',features}),
+   map.getSource(bands).setData({type:'FeatureCollection',features:floorBands}),
+   map.getSource(signs).setData({type:'FeatureCollection',features:labels})
+ ]);
 }
 
 function loadBuildingParts(map,tileSource,state,time) {
@@ -108,13 +140,12 @@ function loadBuildingParts(map,tileSource,state,time) {
    for(const id of newIds)replacedIds.add(id);
    const data={type:'FeatureCollection',features:[...known.values()]};
    const current=++revision;
-   try{await original.setData(data);}catch{viewport=null;return;}
+   parts.data=data;
+   try{await refreshLandmarks(map,parts,state,time);}catch{parts.landmarkInputs=null;viewport=null;return;}
    if(map.getSource(localSource)!==original||current!==revision)return;
    applied=current;
-   parts.data=data;
    map.setFilter(context,['!', ['in',['id'],['literal',[...replacedIds]]]]);
    selectSceneBuilding(map,parts.shape);
-   refreshLandmarks(map,parts,state,time);
  };
  map.on('idle',update);
 }
@@ -128,6 +159,7 @@ export function installCampusScene(map,state,tileSource,before) {
    map.setLight({anchor:'map',color:scene.sun,intensity:scene.intensity,position:[1.35,scene.azimuth,scene.polar]});
    map.addSource('campus-landscape',{type:'geojson',data:state.landscape?.geojson??empty,maxzoom:16});
    map.addSource(localSource,{type:'geojson',data:empty,maxzoom:17,tolerance:0.1});
+   map.addSource(bands,{type:'geojson',data:empty,maxzoom:17,tolerance:0.1});
    map.addSource(signs,{type:'geojson',data:empty});
    const style=map.getStyle();
    const groundBefore=style.layers.find(l=>l.type==='line'&&l['source-layer']==='transportation')?.id??before;
@@ -151,8 +183,10 @@ export function installCampusScene(map,state,tileSource,before) {
      paint:{...massing,'fill-extrusion-color':scene.roof}},before);
    map.addLayer({id:plain,type:'fill-extrusion',source:localSource,minzoom:14.8,filter:['!',inCampus],
      paint:{...massing,'fill-extrusion-color':['case',inCampus,selectionAccent(time),scene.roof]}},before);
-   map.addLayer({id:walls,type:'fill-extrusion',source:localSource,minzoom:14.8,filter:inCampus,
+   map.addLayer({id:walls,type:'fill-extrusion',source:localSource,minzoom:14.8,filter:patternedWalls,
      paint:{...massing,'fill-extrusion-pattern':facadePattern(time)}},before);
+   map.addLayer({id:bands,type:'fill-extrusion',source:bands,minzoom:14.8,
+     paint:{...massing,'fill-extrusion-pattern':['image',['get','image']],'fill-extrusion-vertical-gradient':false}},before);
    map.addLayer({id:roofs,type:'fill-extrusion',source:localSource,minzoom:14.8,filter:inCampus,
      paint:{...massing,'fill-extrusion-color':roofColor(time),'fill-extrusion-vertical-gradient':false}},before);
    for(const [id,kind,color,base,height] of [
@@ -166,10 +200,13 @@ export function installCampusScene(map,state,tileSource,before) {
      layout:{'icon-image':['get','image'],'icon-ignore-placement':true,'icon-allow-overlap':false}},before);
    loadBuildingParts(map,tileSource,state,time);
  }
- refreshLandmarks(map,campusParts.get(map),state,time);
+ const parts=campusParts.get(map);
+ refreshLandmarks(map,parts,state,time)?.catch(error=>{
+   if(campusParts.get(map)===parts)map.fire('error',{error});
+ });
  const enabled=state.is3d&&!state.candidatePreview?.features.length;
  const reduced=[trunks,canopies,shadow];
- for(const id of [context,plain,walls,roofs,trunks,canopies,shadow,signs]){
+ for(const id of [context,plain,walls,bands,roofs,trunks,canopies,shadow,signs]){
    const visible=enabled&&(!state.reducedMapDetails||!reduced.includes(id));
    map.setLayoutProperty(id,'visibility',visible?'visible':'none');
  }

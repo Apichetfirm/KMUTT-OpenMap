@@ -17,7 +17,8 @@ test('shared time, keyboard controls and local storage are independent of the UI
  await expect(page.locator('[data-time-choice=night]')).toHaveAttribute('aria-pressed','true');
  await expect(page.getByRole('group',{name:'ช่วงเวลาแผนที่'}).getByRole('button',{name:'กลางคืน'})).toBeVisible();
  const disclosure='ผนัง หน้าต่าง และต้นไม้เป็นภาพประกอบ ไม่ได้มาจากการสำรวจ';
- await expect(page.locator('#about-dialog .map-illustration-note')).toHaveText(disclosure);
+ await expect(page.locator('#about-dialog').getByText(disclosure,{exact:true})).toBeVisible();
+ await expect(page.locator('#about-dialog .appearance-note')).toHaveText('ความสูงและสีบางอาคารประมาณจากภาพถ่ายสาธารณะ ดูที่มาได้ในการ์ดอาคาร');
  const dusk=page.locator('[data-time-choice=dusk]');
  await dusk.focus();await page.keyboard.press('Enter');
  await expect(dusk).toHaveAttribute('aria-pressed','true');
@@ -32,7 +33,8 @@ test('shared time, keyboard controls and local storage are independent of the UI
  await expect(dusk).toHaveAttribute('aria-pressed','true');
  await closeAbout(page);
  await page.locator('#map-legend').click();
- await expect(page.locator('#legend-dialog .map-illustration-note')).toHaveText(disclosure);
+ await expect(page.locator('#legend-dialog').getByText(disclosure,{exact:true})).toBeVisible();
+ await expect(page.locator('#legend-dialog .appearance-note')).toBeVisible();
  expect(errors).toEqual([]);
 });
 
@@ -90,7 +92,8 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
   id:Number(feature.id.split('-').at(-1))*10+2,geometry:feature.geometry,properties:{render_height:18}
  }));
  const example={id:'N10',facade:'#f2dec2',roof:'#829394',accent:'#824e38',sign_text:'ป้ายทดสอบ',
-  source:'https://example.org/photo.jpg',checked_on:'2026-12-14'};
+  floors:6,estimated_height_m:21.6,height_source:'photo_estimate',
+  source:['https://example.org/photo.jpg','https://example.org/floors'],checked_on:'2026-12-14',confidence:'high',method:'stated_in_source'};
  const errors=await fixture(page,{buildingFeatures:parts,appearances:[example,{...example,id:'N17',source:null}]});
  const csp=[],consoleErrors=[];
  page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
@@ -101,13 +104,15 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
  const result=await page.evaluate(async()=>{
   const map=window.__map,sign=(await map.getSource('campus-wall-signs').getData()).features[0];
   const parts=(await map.getSource('campus-building-parts').getData()).features;
-  const custom=parts.filter(part=>part.properties.landmarkPattern).map(part=>part.properties.landmarkRoof);
+  const custom=parts.filter(part=>part.properties.appearanceId).map(part=>part.properties);
+  const rows=(await map.getSource('campus-facade-bands').getData()).features.filter(feature=>feature.properties.band==='glass');
   const roof=map.getPaintProperty('campus-roofs','fill-extrusion-color');
   const altitude=map.getLayoutProperty('campus-wall-signs','symbol-height-offset');
   map.jumpTo({center:sign.geometry.coordinates,zoom:17.9,pitch:45});
-  return {id:sign.id,text:sign.properties.sign_text,custom,roof,altitude};
+  return {id:sign.id,text:sign.properties.sign_text,custom,rows:rows.length,texture:map.hasImage(rows[0].properties.image),roof,altitude};
  });
- expect(result).toMatchObject({id:'N10',text:example.sign_text,custom:[example.roof]});
+ expect(result).toMatchObject({id:'N10',text:example.sign_text,rows:6,texture:true,
+  custom:[{appearanceId:'N10',landmarkRoof:example.roof,render_height:21.6,facadeFloors:6}]});
  expect(result.roof[1]).toEqual(['has','landmarkRoof']);
  expect(result.altitude[0]).toBe('+');
  const signCount=()=>page.evaluate(()=>window.__map.queryRenderedFeatures({layers:['campus-wall-signs']}).length);
@@ -116,5 +121,11 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
  await expect.poll(signCount,{timeout:15000}).toBe(1);
  await page.locator('#toggle3d').click();
  await expect.poll(signCount).toBe(0);
+ await page.goto('/?building=N10');
+ for(const [index,href] of example.source.entries()){
+  await expect(page.getByRole('link',{name:`แหล่งอ้างอิง ${index+1}`,exact:true})).toHaveAttribute('href',href);
+ }
+ await page.goto('/?building=N17');
+ await expect(page.getByRole('link',{name:'แหล่งอ้างอิง 1',exact:true})).toHaveCount(0);
  expect(errors).toEqual([]);expect(consoleErrors).toEqual([]);expect(csp).toEqual([]);
 });

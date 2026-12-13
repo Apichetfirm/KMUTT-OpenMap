@@ -14,7 +14,7 @@ import {setupCommunity} from './community-ui.mjs';
 import {reviewIssueURL} from './contributions.mjs';
 import {validateGraph,navigationAvailability,routeToBuilding} from './navigation.mjs';
 
-import {BuildingDetail,detailRow} from './building-detail.mjs';
+import {BuildingDetail,appearanceSourceRow,detailRow} from './building-detail.mjs';
 import {LOCATION_TIERS,locationTier,locationReference,tierBadge} from './location-tier.mjs';
 import {validateMedia,streetViewURL} from './building-evidence.mjs';
 import {desktopMapPadding} from './desktop-layout.mjs';
@@ -246,6 +246,8 @@ function renderDetail() {
     ['ชื่อย่อ',b.aliases.join(' · ')],
     ['คำอธิบาย',b.description,b.description_evidence?.source]
   ])if(value)facts.push(detailRow(label,value,source));
+  const appearance=state.appearances.find(entry=>entry.id===b.id);
+  if(appearance)facts.push(appearanceSourceRow(appearance.source));
   for(const [label,present] of [
     ['จำนวนชั้น',b.floor_count!==null],['ความสูง',b.building_height_m!==null],
     ['หน่วยงานในอาคาร',b.faculty||b.department],['ทางเข้า',b.entrances.length],['รูปภาพ',hasPhoto]
@@ -501,7 +503,7 @@ async function loadData() {
     initMap();
     fetchJSON('./data/building-appearance.json').then(data=>{
       state.appearances=sourcedBuildingAppearances(data,codes());
-      if(state.appearances.length)syncMap();
+      if(state.appearances.length){syncMap();renderDetail();}
     }).catch(()=>{});
     fetchJSON('./data/building-media.json').then(data=>{if(validateMedia(data,codes()).length)throw Error('Invalid image evidence');mediaIndex=data;renderDetail();}).catch(()=>{});
     fetchJSON('./data/building-footprints.geojson').then(data=>{

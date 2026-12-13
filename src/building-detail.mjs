@@ -17,6 +17,19 @@ export function detailRow(label,value,source) {
   return row;
 }
 
+export function appearanceSourceRow(sources) {
+  const row=node('div'),data=node('dd');
+  const links=sources.map(safeURL).filter(Boolean);
+  for(const [index,href] of links.entries()){
+    if(index)data.append(' · ');
+    const link=node('a',`แหล่งอ้างอิง ${index+1}`);
+    link.href=href;link.target='_blank';link.rel='noopener noreferrer';
+    data.append(link);
+  }
+  row.append(node('dt','ที่มารูปลักษณ์'),data);
+  return row;
+}
+
 function photoFigure(photo) {
   const figure=node('figure'),image=node('img');
   figure.className='building-media';

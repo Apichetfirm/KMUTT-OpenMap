@@ -2,6 +2,7 @@ import {extrusionHeight,extrusionBase,zoomHeight,candidateRendering} from './hei
 import {SCENES,selectionShape} from './campus-scene.mjs';
 import {installCampusScene,selectSceneBuilding,selectionAccent,updateSceneHeights} from './campus-layers.mjs';
 import {locationTier} from './location-tier.mjs';
+import {appearanceHeight} from './building-appearance.mjs';
 import {PIN_CENTER_Y,RING_DASH,RING_OPACITY,RING_WIDTH,serviceGroup} from './map-symbols.mjs';
 export {selectionShape} from './campus-scene.mjs';
 export const HOME=[100.4937,13.6520];
@@ -165,10 +166,11 @@ export function updateSelection(map,selected,state) {
   map.getSource('campus-uncertainty').setData(collection(ring));
   const shape=selectionShape(building,state.footprints,state.candidates);
   selectSceneBuilding(map,shape);
+  const appearance=state.appearances?.find(entry=>entry.id===building?.id);
   map.getSource('campus-selected-shape').setData(collection(shape?[{
     ...shape,properties:{
       // Lift the accent surface slightly above the provider's default massing to keep its roof visible.
-      render_height:Math.max(5,building.building_height_m??candidateRendering(shape,building).render_height_m)+0.3
+      render_height:Math.max(5,appearanceHeight(building,appearance)??candidateRendering(shape,building).render_height_m)+0.3
     }
   }]:[]));
   for(const [layer,enabled] of [['campus-selected-3d',state.is3d],['campus-selected-ground',!state.is3d]]){

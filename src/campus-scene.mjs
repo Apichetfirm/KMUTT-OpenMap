@@ -155,32 +155,47 @@ export function addFacadeImages(map,time,landmark) {
  canvas.height=2**Math.round(Math.log2(8*pixelRatio));
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
  ctx.setTransform(canvas.width/32,0,0,canvas.height/8,0,0);
- const draw=(name,material,variant,facade,accent)=>{
+ const draw=(name,material,variant,facade,accent,band)=>{
    if(map.hasImage(name))return;
    ctx.fillStyle=facade?appearanceColor(facade,time):walls[time][materials.indexOf(material)];
    ctx.fillRect(0,0,32,8);
-   if(accent){ctx.fillStyle=appearanceColor(accent,time);ctx.fillRect(0,6,32,0.9);}
-   for(let column=0;column<4;column++){
+   if(accent&&band!=='glass'){ctx.fillStyle=appearanceColor(accent,time);ctx.fillRect(0,6,32,0.9);}
+   for(let column=0;column<4&&band!=='wall';column++){
      const x=column*8;
      ctx.fillStyle=time==='night'?'#828c92':'#f4f0e7';
-     ctx.fillRect(x+0.75,1,6.5,4.5);
+     ctx.fillRect(x+0.75,band?0:1,6.5,band?8:4.5);
      const lit=time==='night'&&hash(`${material}-${variant}-${column}`)%100<30;
      ctx.fillStyle=lit?'#efc37f':time==='night'?'#283b4f':'#5f7480';
-     ctx.fillRect(x+1.4,1.65,5.2,3.2);
-     ctx.fillStyle=lit?'#ffe1a755':'#dbe9ed3d';
-     ctx.fillRect(x+1.4,1.65,5.2,0.65);
+     ctx.fillRect(x+1.4,band?0:1.65,5.2,band?8:3.2);
+     if(!band){
+       ctx.fillStyle=lit?'#ffe1a755':'#dbe9ed3d';
+       ctx.fillRect(x+1.4,1.65,5.2,0.65);
+     }
    }
    map.addImage(name,ctx.getImageData(0,0,canvas.width,canvas.height),{pixelRatio});
  };
  if(landmark){
-   const {appearance,material,variant}=landmark;
-   const name=`facade-${time}-landmark-${appearance.id}`;
-   draw(name,material,variant,appearance.facade,appearance.accent);
+   const {appearance,material,variant,band}=landmark;
+   const name=`facade-${time}-landmark-${appearance.id}${band?`-${band}-${variant}`:''}`;
+   draw(name,material,variant,appearance.facade,appearance.accent,band);
    return name;
  }
  for(const material of materials){
    for(let variant=0;variant<4;variant++)draw(facadeImage(time,material,variant),material,variant);
  }
+}
+
+/** Cover the elevation with wall and window bands, from base (0) to roof (1). */
+export function facadeRows(floors) {
+ const bands=[];
+ let start=0;
+ for(let row=0;row<floors;row++){
+   const sill=(row+.22)/floors,lintel=(row+.78)/floors;
+   bands.push({start,end:sill,band:'wall'},{start:sill,end:lintel,band:'glass',row});
+   start=lintel;
+ }
+ bands.push({start,end:1,band:'wall'});
+ return bands;
 }
 
 export function landscapeFeatures(landscape) {
