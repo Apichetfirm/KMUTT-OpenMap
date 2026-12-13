@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {SCENES} from '../../src/campus-scene.mjs';
 import {fixture,openAbout,openServices,changeTheme,expandCard,closeAbout} from './fixture.mjs';
 const placeCount=JSON.parse(await readFile('data/places.geojson','utf8')).features.length;
 const legacy={building_code:'N9',coordinates:[100.49433,13.65439],capture_method:'clicked-map',review_status:'needs-field-verification',created_at:'2026-11-01T00:00:00Z',evidence:'Legacy proposal'};
@@ -100,7 +101,8 @@ test('map recovery preserves the selected theme',async({page})=>{
  if(await page.locator('#open-about').isVisible())await page.locator('#open-about').click();
  await page.locator('#retry-map').click();
  await closeAbout(page);await expect(page.locator('#toggle3d')).toBeEnabled();
- expect(await page.evaluate(()=>window.__map.getStyle().layers.find(l=>l.id==='background').paint['background-color'])).toBe('#172b35');
+ expect(await page.evaluate(()=>window.__map.getStyle().layers.find(l=>l.id==='background').paint['background-color'])).toBe(SCENES.night.background);
+ await expect(page.locator('[data-time-choice=night]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('[data-theme-choice=dark]')).toHaveAttribute('aria-pressed','true');
  expect(await page.evaluate(()=>window.__map.getPitch())).toBe(0);
  expect(await page.evaluate(()=>window.__map.getLayoutProperty('campus-3d','visibility'))).toBe('none');

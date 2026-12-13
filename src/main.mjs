@@ -6,6 +6,8 @@ import {readDraftState,saveDrafts,putDraft,proposalFor,exportPackage,DRAFT_STORA
 import {placeURL,sharedPlace,buildingURL,sharedBuilding} from './sharing.mjs';
 import {PLACE_CATEGORIES,validatePlaces,filterPlaces,openingStatus} from './places.mjs';
 import {HOME,OVERVIEW,STYLES,installMapLayers,applyHeights,updateSelection,selectionShape,cameraOptions,setServicesVisibility,syncBuildingLabelText} from './map.mjs';
+import {TIME_STORAGE_KEY,landscapeFeatures,reducedMapDetails,timePreference,timeURL} from './campus-scene.mjs';
+import {sourcedBuildingAppearances} from './building-appearance.mjs';
 import {PIN_CENTER_Y,SERVICE_GROUPS,addSymbolImages,createMapSymbols,symbolSample} from './map-symbols.mjs';
 
 import {setupCommunity} from './community-ui.mjs';
@@ -20,13 +22,18 @@ const $=id=>document.getElementById(id);
 const emptyCollection=()=>({type:'FeatureCollection',features:[]});
 const servicesFromURL=()=>new URL(location.href).searchParams.get('services')==='1';
 const state={official:[],drafts:[],results:[],selected:null,filter:'all',map:null,maplibre:null,mapReady:false,
-  selectedMarker:null,previewMarker:null,locationMarker:null,is3d:true,dark:false,theme:'auto',heightMode:'guarded',servicesVisible:servicesFromURL(),symbols:null,
+  selectedMarker:null,previewMarker:null,locationMarker:null,is3d:true,dark:false,theme:'auto',time:'day',preferredTime:null,landscape:null,appearances:[],heightMode:'guarded',servicesVisible:servicesFromURL(),symbols:null,
   selectedPlace:null,candidates:emptyCollection(),candidatePreview:emptyCollection(),graph:{nodes:[],edges:[]},route:emptyCollection(),mapping:null,pending:null,footprints:emptyCollection(),places:[],visiblePlaces:[],storage:null,draftRevision:null,returnFocus:null};
 const codes=()=>state.official.map(b=>b.id);
 const mobileLayout=matchMedia('(width < 670px)');
 const tabletLayout=matchMedia('(670px <= width < 960px)');
 const preferredDark=matchMedia('(prefers-color-scheme:dark)');
 const mobile=()=>mobileLayout.matches;
+const dataSaver=matchMedia('(prefers-reduced-data: reduce)');
+const mapPixelRatio=()=>mobile()?Math.min(1.5,window.devicePixelRatio):window.devicePixelRatio;
+const currentBasemap=()=>state.time==='night'?STYLES.dark:STYLES.light;
+const currentTime=()=>state.preferredTime??(state.dark?'night':'day');
+const useReducedMapDetails=()=>reducedMapDetails(navigator.hardwareConcurrency,navigator.connection?.saveData,dataSaver.matches);
 const app=$('app'),sheet=$('detail'),sheetContent=$('sheet-content'),card=$('building-card'),browse=$('mobile-browse');
 const tools=document.querySelector('.map-tools');
 const directoryResults=document.querySelector('.directory-results');
@@ -106,6 +113,7 @@ function relocateControls() {
   else if(!mobile()&&serviceDetails.parentNode===directoryResults)$('services-dialog').before(serviceDetails);
   if(mobile()&&allChip.nextElementSibling!==serviceChip)allChip.after(serviceChip);
   else if(!mobile()&&serviceChip.nextElementSibling)serviceChip.parentNode.append(serviceChip);
+  state.map?.setPixelRatio(mapPixelRatio());
   installAttribution();
   syncPanels();
 }
@@ -114,12 +122,21 @@ function updateTheme() {
   document.documentElement.dataset.theme=dark?'dark':'light';
   document.querySelector('meta[name="theme-color"]').content=dark?'#172b35':'#f4f1ea';
   for(const button of $('theme-toggle').querySelectorAll('button'))button.setAttribute('aria-pressed',String(state.theme===button.dataset.themeChoice));
-  if(dark===state.dark)return;
+  const themeChanged=dark!==state.dark;
   state.dark=dark;
-  if(!state.symbols)return;
-  state.symbols=createMapSymbols();renderLegend();
+  updateTime(themeChanged);
+}
+function updateTime(themeChanged=false) {
+  const time=currentTime(),changed=time!==state.time;
+  state.time=time;
+  $('map').dataset.time=time;
+  for(const button of $('time-toggle').querySelectorAll('button')){
+    button.setAttribute('aria-pressed',String(time===button.dataset.timeChoice));
+  }
+  if(!state.symbols||(!changed&&!themeChanged))return;
+  state.symbols=createMapSymbols(time);renderLegend();
   if(!state.map)return;
-  state.mapReady=false;setMapControls(false);state.map.setStyle(dark?STYLES.dark:STYLES.light,{diff:false});
+  state.mapReady=false;setMapControls(false);state.map.setStyle(currentBasemap(),{diff:false});
 }
 function installAttribution() {
   if(!state.map)return;
@@ -431,10 +448,14 @@ async function initMap() {
   const watchdog=setTimeout(()=>{if(attempt===mapAttempt-1&&!state.mapReady){$('map-status').textContent='แผนที่ใช้เวลาโหลดนาน · ยังค้นหารายชื่อได้';$('retry-map').classList.remove('hidden');}},15000);
   mapPromise=(async()=>{
     try {
+      const landscape=fetchJSON('./data/campus-landscape.geojson')
+        .then(landscapeFeatures).catch(()=>null);
       const runtime=await import(`../vendor/maplibre-gl/maplibre-gl.mjs${attempt?'?retry='+attempt:''}`);
-      if(attempt!==mapAttempt-1)return;state.maplibre=runtime;
-      const map=new state.maplibre.Map({container:'map',style:state.dark?STYLES.dark:STYLES.light,center:HOME,...OVERVIEW,zoom:mobile()?16.1:OVERVIEW.zoom,pitch:state.is3d?OVERVIEW.pitch:0,minZoom:11,maxZoom:20,
-        canvasContextAttributes:{antialias:!mobile()},attributionControl:false});state.map=map;
+      const campusLandscape=await landscape;
+      if(attempt!==mapAttempt-1)return;
+      state.landscape=campusLandscape;state.maplibre=runtime;
+      const map=new state.maplibre.Map({container:'map',style:currentBasemap(),center:HOME,...OVERVIEW,zoom:mobile()?16.1:OVERVIEW.zoom,pitch:state.is3d?OVERVIEW.pitch:0,minZoom:11,maxZoom:20,
+        pixelRatio:mapPixelRatio(),canvasContextAttributes:{antialias:!mobile()},attributionControl:false});state.map=map;
       map.getCanvas().setAttribute('aria-label','แผนที่ 3D วิทยาเขตบางมด');
       syncPadding();installAttribution();
       map.on('click',onMapClick);
@@ -478,6 +499,10 @@ async function loadData() {
     $('about-surveyed').textContent=String(state.official.filter(b=>b.site_surveyed===true).length);
     // Optional collections must never block the core map, or each other.
     initMap();
+    fetchJSON('./data/building-appearance.json').then(data=>{
+      state.appearances=sourcedBuildingAppearances(data,codes());
+      if(state.appearances.length)syncMap();
+    }).catch(()=>{});
     fetchJSON('./data/building-media.json').then(data=>{if(validateMedia(data,codes()).length)throw Error('Invalid image evidence');mediaIndex=data;renderDetail();}).catch(()=>{});
     fetchJSON('./data/building-footprints.geojson').then(data=>{
       if(validateFootprints(data,state.official).length)throw Error('Invalid footprints');
@@ -706,6 +731,15 @@ function setupEvents() {
     try{localStorage.setItem('kmutt-openmap-theme',state.theme);}catch{}
     updateTheme();
   });
+  for(const button of $('time-toggle').querySelectorAll('button'))button.addEventListener('click',()=>{
+    state.preferredTime=button.dataset.timeChoice;
+    try{localStorage.setItem(TIME_STORAGE_KEY,state.preferredTime);}catch{}
+    history.replaceState(null,'',timeURL(location.href,state.preferredTime));
+    updateTime();
+  });
+  const updateDetails=()=>{state.reducedMapDetails=useReducedMapDetails();syncMap();};
+  dataSaver.addEventListener('change',updateDetails);
+  navigator.connection?.addEventListener('change',updateDetails);
   preferredDark.addEventListener('change',updateTheme);
   $('locate').addEventListener('click',()=>{
     if(!state.mapReady||!state.maplibre)return;
@@ -786,5 +820,9 @@ try{
   const savedTheme=localStorage.getItem('kmutt-openmap-theme');
   if(['auto','light','dark'].includes(savedTheme))state.theme=savedTheme;
 }catch{}
+let savedTime;
+try{savedTime=localStorage.getItem(TIME_STORAGE_KEY);}catch{}
+state.preferredTime=timePreference(location.href,savedTime);
+state.reducedMapDetails=useReducedMapDetails();
 updateTheme();
-state.symbols=createMapSymbols();renderLegend();syncServices();relocateControls();setupEvents();setMapControls(false);loadData();
+state.symbols=createMapSymbols(state.time);renderLegend();syncServices();relocateControls();setupEvents();setMapControls(false);loadData();

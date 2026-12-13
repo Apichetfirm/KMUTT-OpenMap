@@ -98,9 +98,12 @@
       <h3>การแสดงผล</h3>
       <div id="about-actions" class="about-menu">
         <div class="about-item"><span id="theme-label">ธีม</span><div id="theme-toggle" class="segmented" role="group" aria-labelledby="theme-label"><button type="button" data-theme-choice="auto" aria-pressed="true">อัตโนมัติ</button><button type="button" data-theme-choice="light" aria-pressed="false">สว่าง</button><button type="button" data-theme-choice="dark" aria-pressed="false">มืด</button></div></div>
+        <div class="about-item"><span id="time-label">ช่วงเวลาแผนที่</span><div id="time-toggle" class="segmented" role="group" aria-labelledby="time-label"><button type="button" data-time-choice="day" aria-pressed="true">กลางวัน</button><button type="button" data-time-choice="dusk" aria-pressed="false">เย็น</button><button type="button" data-time-choice="night" aria-pressed="false">กลางคืน</button></div></div>
         <div class="about-item"><span id="height-label">ความสูงอาคาร 3D</span><fieldset id="height-mode" class="segmented" aria-labelledby="height-label" aria-describedby="height-hint" disabled><button type="button" value="guarded" aria-pressed="true">จำกัดค่าผิดปกติ</button><button type="button" value="osm" aria-pressed="false">ตาม OSM</button></fieldset><span id="height-hint" class="sr-only">ความสูงโดยประมาณเพื่อแสดงภาพ</span></div>
       </div>
+      <p class="map-illustration-note">ผนัง หน้าต่าง และต้นไม้เป็นภาพประกอบ ไม่ได้มาจากการสำรวจ</p>
       <button id="overview-view" class="legend-link" type="button" disabled>กลับมุมเริ่มต้น</button>
+      <div id="about-status"><span id="map-status">กำลังโหลดแผนที่…</span><button id="retry-map" class="secondary-action hidden" type="button">โหลดแผนที่ใหม่</button></div>
       <div id="storage-warning" class="notice hidden"></div>
       <h3>ช่วยกันเติมข้อมูล</h3>
       <div class="about-menu">
@@ -115,7 +118,6 @@
         <details class="data-gis"><summary class="about-item">ข้อมูลแผนที่ · Data &amp; GIS <small>ดาวน์โหลด GeoJSON</small></summary><p class="muted">ภาพจำลอง 3D จาก OSM · ไม่ใช่แบบสำรวจอาคาร</p><p id="coverage" class="coverage">กำลังโหลดรายชื่ออาคาร…</p><p><a href="./data/buildings-geocoded.geojson" download>ดาวน์โหลด GeoJSON อาคาร</a></p></details>
         <a class="about-item github-link" href="https://github.com/Apichetfirm/KMUTT-OpenMap" target="_blank" rel="noopener noreferrer">ซอร์สโค้ด <small>GitHub ↗</small></a>
       </div>
-      <div id="about-status"><span id="map-status">กำลังโหลดแผนที่…</span><button id="retry-map" class="secondary-action hidden" type="button">โหลดแผนที่ใหม่</button></div>
       <p class="about-credit">Initiated by Firm Impulse · FIBO FRAB11<br/>แผนที่ © OpenStreetMap contributors (ODbL) · ไทล์ OpenFreeMap / OpenMapTiles</p>
     </dialog>
     <details hidden id="campus-services" class="campus-services"><summary>บริการในบางมดและใกล้เคียง</summary><div id="service-directory"><label for="poi-search">ค้นหาบริการ</label><input id="poi-search" type="search" placeholder="ชื่อร้านหรือบริการ" maxlength="120"/><p id="poi-count"></p><label for="poi-category">ประเภทบริการ</label><select id="poi-category"><option value="all">ทั้งหมด</option></select><label class="check-label"><input id="poi-open" type="checkbox"/> น่าจะเปิดตามเวลาที่บันทึก</label><div id="poi-results"></div><p id="poi-empty" class="hidden">ยังไม่มีข้อมูลในหมวดนี้หรือไม่ทราบเวลาทำการ</p><button id="suggest-place" class="secondary-action" type="button">เสนอข้อมูลบริการผ่าน GitHub</button></div></details>
@@ -126,6 +128,7 @@
       <h2 id="legend-heading">สัญลักษณ์บนแผนที่</h2>
       <h3>อาคาร</h3>
       <div id="legend-buildings"></div><div class="legend-row legend-note"><p id="legend-unmapped"></p></div>
+      <p class="map-illustration-note">ผนัง หน้าต่าง และต้นไม้เป็นภาพประกอบ ไม่ได้มาจากการสำรวจ</p>
       <h3>ร้าน / บริการ <span>(เปิดจากชิป “ร้าน / บริการ”)</span></h3>
       <div id="legend-services"></div>
       <div class="legend-actions"><button class="card-secondary dialog-done" type="button" data-dismiss autofocus>เข้าใจแล้ว</button></div>

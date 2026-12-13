@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {MAP_PIN_EDGES} from '../src/map-symbols.mjs';
 
 const css=readFileSync(new URL('../src/styles.css',import.meta.url),'utf8');
 const tokens=selector=>Object.fromEntries([...css.split(`${selector} {`)[1].split('}')[0]
@@ -43,3 +44,12 @@ for(const [theme,colors] of Object.entries({light,dark})){
     for(const bg of ['water','park','building'])check('focus',bg,3);
   });
 }
+
+test('one outline of each map pin contrasts with any underlying map colour',()=>{
+  const darkEdge=luminance(MAP_PIN_EDGES.dark)+0.05;
+  const lightEdge=luminance(MAP_PIN_EDGES.light)+0.05;
+  // At the geometric mean, the contrast of the two outlines against the background is equal.
+  // Any lighter or darker background increases the contrast of one of the two edges.
+  const worstCase=Math.sqrt(lightEdge/darkEdge);
+  assert.ok(worstCase>=3,`Minimum pin edge contrast ${worstCase.toFixed(2)}:1`);
+});

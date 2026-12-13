@@ -30,17 +30,21 @@ const serviceGlyphs={
 function circle(ctx,x,y,radius,fill,stroke,width) {
   ctx.beginPath();
   ctx.arc(x,y,radius,0,2*Math.PI);
-  ctx.fillStyle=fill;
-  ctx.fill();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
 }
 
-export function createMapSymbols() {
+export const MAP_PIN_EDGES={dark:'#202624',light:'#fdfbf5'};
+
+export function createMapSymbols(time='day') {
   const style=getComputedStyle(document.documentElement);
   const color=token=>style.getPropertyValue(token).trim();
-  const palette={surface:color('--surface'),ink:color('--ink'),line:color('--pin-line'),selected:color('--accent'),
-    selectedInk:color('--selected-ink'),selectedLine:color('--accent-ink'),poi:color('--poi'),poiInk:color('--poi-ink'),
-    poiRing:color('--poi-ring'),uncertaintyLine:color('--focus')};
+  const palette={surface:color('--surface'),ink:color('--ink'),selected:color('--accent'),
+    selectedInk:color('--selected-ink'),poi:color('--poi'),poiInk:color('--poi-ink'),
+    uncertaintyLine:color('--focus')};
+  // Two contrasting edges protect symbols wherever they cross a roof, a shadow or a pond.
+  const outer=time==='night'?MAP_PIN_EDGES.light:MAP_PIN_EDGES.dark;
+  const inner=time==='night'?MAP_PIN_EDGES.dark:MAP_PIN_EDGES.light;
   const pixelRatio=Math.max(2,window.devicePixelRatio);
   const rasterLength=length=>Math.round(length*pixelRatio);
   const images=new Map();
@@ -57,17 +61,21 @@ export function createMapSymbols() {
     image(`pin-${kind}`,38,28,ctx=>{
       const selected=kind==='selected';
       ctx.fillStyle=selected?palette.selected:palette.surface;
-      ctx.strokeStyle=selected?palette.selectedLine:palette.line;
-      ctx.lineWidth=1.5;
       ctx.lineJoin='round';
+      const edge=path=>{
+        for(const [color,width] of [[outer,3],[inner,1.25]]){
+          ctx.strokeStyle=color;ctx.lineWidth=width;
+          if(path)ctx.stroke(path);else ctx.stroke();
+        }
+      };
       const tail=new Path2D('M15 21l4 5 4-5');
       ctx.fill(tail);
-      ctx.stroke(tail);
+      edge(tail);
       ctx.beginPath();
       ctx.roundRect(2,1,34,20,6);
       ctx.fill();
       if(kind==='approx')ctx.setLineDash([3,2.5]);
-      ctx.stroke();
+      edge();
       ctx.fillRect(16,20,6,2);
     },{stretchX:[[9,14],[24,29]].map(range=>range.map(rasterLength)),
       stretchY:[[5,17].map(rasterLength)],content:[2,1,36,21].map(rasterLength)});
@@ -76,7 +84,8 @@ export function createMapSymbols() {
   for(const [group,glyph] of Object.entries(serviceGlyphs)){
     for(const selected of [false,true]){
       image(`${selected?'poi-selected':'poi'}-${group}`,26,26,ctx=>{
-        circle(ctx,13,13,11,selected?palette.selected:palette.poi,palette.poiRing,2);
+        circle(ctx,13,13,11,selected?palette.selected:palette.poi,outer,2.5);
+        circle(ctx,13,13,10,undefined,inner,1);
         ctx.translate(13,13);
         ctx.fillStyle=ctx.strokeStyle=selected?palette.selectedInk:palette.poiInk;
         ctx.lineWidth=1.5;
@@ -87,7 +96,8 @@ export function createMapSymbols() {
     }
   }
   image('poi-cluster',36,36,ctx=>{
-    circle(ctx,18,18,17,palette.surface,palette.poi,1.5);
+    circle(ctx,18,18,16.5,palette.surface,outer,2.5);
+    circle(ctx,18,18,15.5,undefined,inner,1);
     circle(ctx,18,18,13,palette.poi);
   });
   image('uncertainty-sample',24,24,ctx=>{

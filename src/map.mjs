@@ -1,6 +1,9 @@
-import {extrusionHeight,extrusionBase,extrusionColor,zoomHeight,candidateRendering} from './heights.mjs';
+import {extrusionHeight,extrusionBase,zoomHeight,candidateRendering} from './heights.mjs';
+import {SCENES,selectionShape} from './campus-scene.mjs';
+import {installCampusScene,selectSceneBuilding,selectionAccent,updateSceneHeights} from './campus-layers.mjs';
 import {locationTier} from './location-tier.mjs';
 import {PIN_CENTER_Y,RING_DASH,RING_OPACITY,RING_WIDTH,serviceGroup} from './map-symbols.mjs';
+export {selectionShape} from './campus-scene.mjs';
 export const HOME=[100.4937,13.6520];
 export const OVERVIEW={zoom:16.85,pitch:54,bearing:-24};
 export const STYLES={light:'https://tiles.openfreemap.org/styles/liberty',dark:'https://tiles.openfreemap.org/styles/dark'};
@@ -40,28 +43,31 @@ function source(map,id,data,options={}) {
 function layer(map,definition,before) {if(!map.getLayer(definition.id))map.addLayer(definition,before);}
 export function applyHeights(map,mode) {
   if(!map?.getLayer('campus-3d'))return;
-  map.setPaintProperty('campus-3d','fill-extrusion-height',zoomHeight(extrusionHeight(mode)));
-  map.setPaintProperty('campus-3d','fill-extrusion-base',zoomHeight(extrusionBase(mode)));
+  updateSceneHeights(map,mode);
   if(map.getLayer('campus-selected-3d')){
     map.setPaintProperty('campus-selected-3d','fill-extrusion-height',zoomHeight(extrusionHeight(mode)));
     map.setPaintProperty('campus-selected-3d','fill-extrusion-base',zoomHeight(extrusionBase(mode)));
   }
 }
-/** Reinstall once per style generation; reuse sources/layers within a generation. */
-/** Style existing provider geography; no invented campus boundary or polygon associations. */
-export function styleBasemap(map,dark=false) {
+/** Style the provider layers without replacing their geometry. */
+function styleBasemap(map,time) {
+  const scene=SCENES[time],dark=time==='night';
   for(const l of map.getStyle()?.layers||[]) {
     if(l.id.startsWith('campus-'))continue;
     const source=l['source-layer'];
-    if(l.type==='background')map.setPaintProperty(l.id,'background-color',dark?'#172b35':'#f4f1ea');
+    if(l.type==='background')map.setPaintProperty(l.id,'background-color',scene.background);
     if(l.type==='fill') {
-      const color=source==='water'?(dark?'#294856':'#a8c5c6'):
-        ['park','landcover'].includes(source)?(dark?'#273e36':'#dce3cd'):
-        source==='landuse'?(dark?'#283631':'#e9e6da'):source==='building'?(dark?'#4b5654':'#d5cebf'):null;
+      const color=source==='water'?scene.water:
+        ['park','landcover'].includes(source)?scene.green:
+        source==='landuse'?['match',['get','class'],'university',scene.campus,'pitch',scene.pitch,'track','rgba(0,0,0,0)',scene.background]:
+        source==='building'?scene.roof:null;
       if(color)map.setPaintProperty(l.id,'fill-color',color);
     }
-    if(l.type==='line'&&source==='waterway')map.setPaintProperty(l.id,'line-color',dark?'#355866':'#a8c5c6');
-    if(dark&&l.type==='line'&&source==='transportation'&&/^(road|highway)/.test(l.id)){
+    if(l.type==='line'&&source==='waterway')map.setPaintProperty(l.id,'line-color',scene.water);
+    if(l.type==='line'&&source==='transportation'&&/path|pedestrian/.test(l.id)){
+      map.setPaintProperty(l.id,'line-color',scene.paths);
+    }
+    else if(dark&&l.type==='line'&&source==='transportation'&&/^(road|highway)/.test(l.id)){
       map.setPaintProperty(l.id,'line-color',l.id.endsWith('_casing')?'#172b35':'#49616a');
     }
     if(!dark&&l.type==='line'&&source==='transportation'&&
@@ -79,27 +85,25 @@ export function styleBasemap(map,dark=false) {
 export function installMapLayers(map,state) {
   const style=map.getStyle();if(!style)return;
   const palette=state.symbols.palette;
-  if(!map.getLayer('campus-3d'))styleBasemap(map,state.dark);
-  const before=style.layers?.find(l=>l.type==='symbol'&&l.layout?.['text-field'])?.id;
+  const firstInstall=!map.getLayer('campus-3d');
+  const time=state.time??(state.dark?'night':'day');
+  if(firstInstall)styleBasemap(map,time);
+  // Dark has water labels near the bottom of its style, before roads and building footprints.
+  const lastGround=style.layers.findLastIndex(l=>!l.id.startsWith('campus-')&&
+    ['fill','line'].includes(l.type)&&['building','transportation'].includes(l['source-layer']));
+  const before=style.layers.find((l,i)=>i>lastGround&&l.type==='symbol'&&l.layout?.['text-field'])?.id;
   let tileSource=Object.entries(style.sources||{}).find(([,s])=>s.type==='vector'&&s.url?.includes('tiles.openfreemap.org/planet'))?.[0];
   if(!tileSource) {tileSource='campus-tiles';if(!map.getSource(tileSource))map.addSource(tileSource,{type:'vector',url:'https://tiles.openfreemap.org/planet'});}
   for(const l of style.layers||[])if(l.type==='fill-extrusion'&&!l.id.startsWith('campus-'))map.setLayoutProperty(l.id,'visibility','none');
   layer(map,{id:'campus-building-hit',type:'fill',source:tileSource,'source-layer':'building',minzoom:14.8,paint:{'fill-opacity':0}},before);
-  // Ground-contact wash from the very same provider polygons, not a physical sun shadow.
-  layer(map,{id:'campus-grounding',type:'fill',source:tileSource,'source-layer':'building',minzoom:14.8,
-    paint:{'fill-color':state.dark?'#071b21':'#6f6759','fill-opacity':0.15,'fill-translate':[3,4],'fill-translate-anchor':'viewport'}},before);
-  map.setLayoutProperty('campus-grounding','visibility',state.is3d&&!state.candidatePreview?.features.length?'visible':'none');
-  layer(map,{id:'campus-3d',type:'fill-extrusion',source:tileSource,'source-layer':'building',minzoom:14.8,
-    paint:{'fill-extrusion-color':extrusionColor(state.dark),'fill-extrusion-height':zoomHeight(extrusionHeight(state.heightMode)),
-      'fill-extrusion-base':zoomHeight(extrusionBase(state.heightMode)),'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
-  map.setLayoutProperty('campus-3d','visibility',state.is3d&&!state.candidatePreview?.features.length?'visible':'none');applyHeights(map,state.heightMode);
+  installCampusScene(map,state,tileSource,before);applyHeights(map,state.heightMode);
   source(map,'campus-buildings',buildingPoints(state.official));
   source(map,'campus-footprints',state.footprints);
   source(map,'campus-selected-shape',collection([]));
   layer(map,{id:'campus-selected-ground',type:'fill',source:'campus-selected-shape',layout:{visibility:'none'},
-    paint:{'fill-color':state.dark?'#e89b69':'#e49a6a','fill-opacity':0.8}},before);
+    paint:{'fill-color':time==='night'?'#e89b69':'#e49a6a','fill-opacity':0.8}},before);
   layer(map,{id:'campus-selected-3d',type:'fill-extrusion',source:'campus-selected-shape',layout:{visibility:'none'},
-    paint:{'fill-extrusion-color':state.dark?'#e89b69':'#d77743','fill-extrusion-height':zoomHeight(extrusionHeight(state.heightMode)),
+    paint:{'fill-extrusion-color':selectionAccent(time),'fill-extrusion-height':zoomHeight(extrusionHeight(state.heightMode)),
       'fill-extrusion-base':zoomHeight(extrusionBase(state.heightMode)),'fill-extrusion-vertical-gradient':true}},before);
   source(map,'campus-uncertainty',collection([]));
   layer(map,{id:'campus-uncertainty-fill',type:'fill',source:'campus-uncertainty',
@@ -117,7 +121,6 @@ export function installMapLayers(map,state) {
   source(map,'campus-candidate-preview',state.candidatePreview||collection([]));
   layer(map,{id:'campus-candidate-3d',type:'fill-extrusion',source:'campus-candidate-preview',paint:{'fill-extrusion-color':'#7da9d0','fill-extrusion-opacity':0.42,'fill-extrusion-height':['get','preview_height'],'fill-extrusion-base':0}});
   map.setLayoutProperty('campus-candidate-3d','visibility',state.is3d&&!!state.candidatePreview?.features.length?'visible':'none');
-  map.setLight({anchor:'viewport',color:state.dark?'#dce8ff':'#fff1d7',intensity:state.dark?0.38:0.58,position:[1.35,215,38]});
   layer(map,{id:'campus-candidate-preview',type:'line',source:'campus-candidate-preview',paint:{'line-color':'#547eac','line-width':4,'line-dasharray':[2,2]}});
   layer(map,{id:'campus-route',type:'line',source:'campus-route',paint:{'line-color':'#168da5','line-width':5}});
   source(map,'campus-places',collection(state.visiblePlaces.map(placePoint)),{cluster:true,clusterRadius:45,clusterMaxZoom:16});
@@ -136,16 +139,6 @@ export function installMapLayers(map,state) {
   layer(map,{id:'campus-selected',type:'symbol',source:'campus-buildings',filter:['==',['get','building_code'],''],
     layout:{...pinText,...alwaysVisible,'icon-image':'pin-selected'},paint:{'text-color':palette.selectedInk}});
 }
-/** Use documented geometry only. A single named candidate can indicate a provisional shape. */
-export function selectionShape(building,footprints,candidates) {
-  if(locationTier(building)==='none')return null;
-  const accepted=footprints.features.find(feature=>feature.properties.building_code===building.id);
-  if(accepted)return accepted;
-  const matches=candidates?.features.filter(feature=>feature.properties.building_code===building.id&&
-    feature.properties.association_scope==='named-building')||[];
-  return matches.length===1?matches[0]:null;
-}
-
 function uncertaintyRing([lng,lat]) {
   const radians=Math.PI/180,latitude=lat*radians,radius=35/6371008.8;
   const sinLat=Math.sin(latitude),cosLat=Math.cos(latitude),sinRadius=Math.sin(radius),cosRadius=Math.cos(radius);
@@ -171,6 +164,7 @@ export function updateSelection(map,selected,state) {
   const ring=locationTier(building)==='approx'?[uncertaintyRing(building.coordinates)]:[];
   map.getSource('campus-uncertainty').setData(collection(ring));
   const shape=selectionShape(building,state.footprints,state.candidates);
+  selectSceneBuilding(map,shape);
   map.getSource('campus-selected-shape').setData(collection(shape?[{
     ...shape,properties:{
       // Lift the accent surface slightly above the provider's default massing to keep its roof visible.

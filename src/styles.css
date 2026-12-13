@@ -2234,3 +2234,25 @@ button:not(.filter,.place,.poi-result,.card-close,.close-detail,.sheet-resize,.m
 @media (width < 670px) {
   #detail[data-snap=card] .sheet-content { overflow-y:auto; }
 }
+
+.map-illustration-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0.75rem 0;
+}
+#time-toggle button {
+  flex: 1 0 auto;
+}
+
+/* A little aerial haze at the far edge of the pitched map. The map remains interactive. */
+#map[data-time]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 35%;
+  pointer-events: none;
+  background: linear-gradient(var(--map-haze), transparent);
+}
+#map[data-time=day] { --map-haze: #f3f6f533; }
+#map[data-time=dusk] { --map-haze: #f2b9a95c; }
+#map[data-time=night] { --map-haze: #7a8ca130; }

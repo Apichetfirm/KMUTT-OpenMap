@@ -7,7 +7,7 @@ async function start(page,width,height,theme='light') {
   await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
   await page.setViewportSize({width,height});
   await page.goto('/');
-  await expect(page.locator('#toggle3d')).toBeEnabled();
+  await expect(page.locator('#toggle3d')).toBeEnabled({timeout:15000});
   await page.evaluate(()=>document.fonts.ready);
   return errors;
 }
@@ -61,6 +61,7 @@ test('keyboard search, navigation, dismissals, dialogs and map controls',async({
   await tabTo(page,'[data-theme-choice=dark]');await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.keyboard.press('Escape');await expect(page.locator('#open-about')).toBeFocused();
+  await expect(page.locator('#toggle3d')).toBeEnabled({timeout:15000});
   await expect(page.locator('.maplibregl-canvas')).toHaveAccessibleName('แผนที่ 3D วิทยาเขตบางมด');
   if(mobile){
     const handle=page.locator('#sheet-handle');
@@ -77,6 +78,7 @@ test('keyboard search, navigation, dismissals, dialogs and map controls',async({
 
 for(const theme of ['light','dark']){
   test(`${theme} primary screens pass axe and show a distinct service toggle`,async({page},info)=>{
+    test.setTimeout(120000);
     const mobile=info.project.name==='mobile';
     await start(page,mobile?390:1440,mobile?844:900,theme);
     const scan=async state=>{

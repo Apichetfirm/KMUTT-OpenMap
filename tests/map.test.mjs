@@ -9,15 +9,16 @@ function fakeMap() {
  const sources=new Map(),style={version:8,glyphs:'https://example.org/{fontstack}/{range}.pbf',sources:{basemap:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},layers:[{id:'base-3d',type:'fill-extrusion',source:'basemap','source-layer':'building'}]};
  return {getStyle:()=>style,getSource:id=>sources.get(id),getLayer:id=>style.layers.find(l=>l.id===id),
  addSource:(id,s)=>{style.sources[id]=s;sources.set(id,{setData:data=>style.sources[id].data=data});},
- setLight:()=>{},addLayer:l=>style.layers.push(l),setLayoutProperty:(id,k,v)=>{const l=style.layers.find(l=>l.id===id);l.layout={...l.layout,[k]:v};},
+ setLight:()=>{},setSky:()=>{},addLayer:l=>style.layers.push(l),setLayoutProperty:(id,k,v)=>{const l=style.layers.find(l=>l.id===id);l.layout={...l.layout,[k]:v};},
  setFilter:(id,filter)=>{style.layers.find(l=>l.id===id).filter=filter;},
  setPaintProperty:(id,k,v)=>{style.layers.find(l=>l.id===id).paint[k]=v;}};
 }
 const state={official:[],footprints:{type:'FeatureCollection',features:[]},visiblePlaces:[],drafts:[],is3d:true,heightMode:'guarded',dark:false,selected:null,
  symbols:{palette:{selected:'#b94712',selectedInk:'#fff',selectedLine:'#b94712',uncertaintyLine:'#a93d0b',poiInk:'#fff',ink:'#282b29',surface:'#fffefa'}}};
-test('repeated layer installation reuses basemap source and leaves one visible extrusion',()=>{
+test('repeated layer installation reuses the provider and scene sources without duplicate layers',()=>{
  const map=fakeMap();installMapLayers(map,state);installMapLayers(map,state);
- assert.equal(map.getStyle().layers.filter(l=>l.type==='fill-extrusion'&&l.layout?.visibility!=='none').length,1);
+ assert.equal(map.getStyle().layers.filter(l=>l.id==='campus-3d').length,1);
+ assert.equal(map.getStyle().layers.filter(l=>l.id==='base-3d'&&l.layout?.visibility==='none').length,1);
  assert.equal(Object.values(map.getStyle().sources).filter(s=>s.type==='vector').length,1);
  assert.equal(new Set(map.getStyle().layers.map(l=>l.id)).size,map.getStyle().layers.length);
  assert.deepEqual(validateStyleMin(map.getStyle()),[]);
@@ -46,17 +47,18 @@ test('candidate previews are the only visible extrusion while editing and stay s
 
 test('architectural materials use provider polygons with no catalog identity assumptions',()=>{
  const map=fakeMap();installMapLayers(map,state);
- const extrusion=map.getLayer('campus-3d'),ground=map.getLayer('campus-grounding');
- assert.equal(extrusion.source,'basemap');assert.equal(extrusion['source-layer'],'building');
- assert.equal(extrusion.paint['fill-extrusion-opacity'],1);assert.equal(extrusion.paint['fill-extrusion-vertical-gradient'],true);
- assert.equal(ground.source,extrusion.source);assert.equal(ground['source-layer'],'building');
+ const walls=map.getLayer('campus-3d'),ground=map.getLayer('campus-grounding');
+ const context=map.getLayer('campus-context-3d'),roof=map.getLayer('campus-roofs');
+ assert.equal(context.source,'basemap');assert.equal(context['source-layer'],'building');
+ assert.equal(ground.source,context.source);assert.equal(ground.paint['fill-opacity'],0.14);
+ assert.equal(walls.source,roof.source);
+ assert.ok(walls.paint['fill-extrusion-pattern']);
+ assert.deepEqual(roof.paint['fill-extrusion-height'],roof.paint['fill-extrusion-base']);
  assert.equal(map.getStyle().sources['campus-buildings'].data.features.length,0);
  assert.equal(map.getLayer('campus-candidate-3d').paint['fill-extrusion-opacity'],0.42);
  assert.equal(map.getStyle().sources['campus-footprints'].data.features.length,0);
- // No invented per-building codes, roof heights or selected tile IDs appear in the material expression.
- const color=JSON.stringify(extrusion.paint['fill-extrusion-color']);assert.ok(color.includes('render_height'));assert.ok(!color.includes('building_code'));
- const day=extrusion.paint['fill-extrusion-color'];const night=fakeMap();installMapLayers(night,{...state,dark:true});
- assert.notDeepEqual(day,night.getLayer('campus-3d').paint['fill-extrusion-color']);
+ const night=fakeMap();installMapLayers(night,{...state,time:'night'});
+ assert.notDeepEqual(walls.paint['fill-extrusion-pattern'],night.getLayer('campus-3d').paint['fill-extrusion-pattern']);
  assert.deepEqual(validateStyleMin(map.getStyle()),[]);assert.deepEqual(validateStyleMin(night.getStyle()),[]);
 });
 

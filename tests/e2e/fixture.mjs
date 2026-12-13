@@ -1,5 +1,6 @@
 const origin='http://127.0.0.1:8080';
-export async function fixture(page,{cdnFailure=false,dataFailure=false,realRuntime=false}={}) {
+export async function fixture(page,{cdnFailure=false,dataFailure=false,realRuntime=false,buildingFeatures=null,appearances=null}={}) {
+ if(buildingFeatures)await page.addInitScript(features=>{window.__buildingFeatures=features;},buildingFeatures);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const url=new URL(route.request().url());
@@ -9,6 +10,11 @@ export async function fixture(page,{cdnFailure=false,dataFailure=false,realRunti
     return route.fulfill({contentType:'application/javascript',body:`export * from '${origin}/node_modules/maplibre-gl/dist/maplibre-gl.mjs';
       import {Map} from '${origin}/node_modules/maplibre-gl/dist/maplibre-gl.mjs';
       const on=Map.prototype.on;Map.prototype.on=function(...a){window.__map=this;return on.apply(this,a)};
+      const query=Map.prototype.querySourceFeatures;
+      Map.prototype.querySourceFeatures=function(source,options){
+        if(window.__buildingFeatures&&options?.sourceLayer==='building')return window.__buildingFeatures;
+        return query.call(this,source,options);
+      };
       for(const method of ['flyTo','jumpTo']){
         const move=Map.prototype[method];Map.prototype[method]=function(options){
           if(options?.center){window.__camera=options;window.__cameraMethod=method;}
@@ -17,6 +23,7 @@ export async function fixture(page,{cdnFailure=false,dataFailure=false,realRunti
       }`});
    }
    if(dataFailure&&url.pathname.endsWith('/data/buildings.json'))return route.fulfill({status:503,body:'unavailable'});
+   if(appearances&&url.pathname.endsWith('/data/building-appearance.json'))return route.fulfill({json:appearances});
    return route.continue();
   }
   if(url.hostname==='tiles.openfreemap.org') {
