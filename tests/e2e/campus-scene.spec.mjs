@@ -6,6 +6,17 @@ const polygon=(x,y)=>[[[x,y],[x+.0001,y],[x+.0001,y+.0001],[x,y+.0001],[x,y]]];
 const buildingFeatures=Array.from({length:14},(_,i)=>({id:100+i,properties:{render_height:18},
  geometry:{type:'Polygon',coordinates:polygon(100.49345+i*.00008,13.65148)}}));
 
+function collectConsoleErrors(page) {
+ const errors=[];
+ page.on('console',message=>{
+  if(message.type()!=='error')return;
+  const text=message.text();
+  // Firefox automation can report aborted worker loads during navigation.
+  if(!text.includes('chrome://juggler/'))errors.push(text);
+ });
+ return errors;
+}
+
 test('shared time, keyboard controls and local storage are independent of the UI theme',async({page})=>{
  test.setTimeout(120000);
  const errors=await fixture(page);
@@ -41,8 +52,7 @@ test('shared time, keyboard controls and local storage are independent of the UI
 test('real MapLibre scene keeps facade assignments on reload and uses flat caps',async({page})=>{
  test.setTimeout(120000);
  const errors=await fixture(page,{buildingFeatures});
- const consoleErrors=[];
- page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+ const consoleErrors=collectConsoleErrors(page);
  await page.addInitScript(()=>Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>4}));
  const read=async()=>{
   await expect.poll(()=>page.evaluate(async()=>(await window.__map?.getSource('campus-building-parts')?.getData())?.features.length),{timeout:20000}).toBe(14);
@@ -95,8 +105,7 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
   floors:6,estimated_height_m:21.6,height_source:'photo_estimate',
   source:['https://example.org/photo.jpg','https://example.org/floors'],checked_on:'2026-12-14',confidence:'high',method:'stated_in_source'};
  const errors=await fixture(page,{buildingFeatures:parts,appearances:[example,{...example,id:'N17',source:null}]});
- const csp=[],consoleErrors=[];
- page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text());});
+ const csp=[],consoleErrors=collectConsoleErrors(page);
  await page.exposeFunction('recordCSP',directive=>csp.push(directive));
  await page.addInitScript(()=>document.addEventListener('securitypolicyviolation',event=>window.recordCSP(event.violatedDirective)));
  await page.goto('/?time=day');
