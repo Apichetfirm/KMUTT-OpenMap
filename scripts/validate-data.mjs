@@ -5,6 +5,7 @@ import {validatePlaces} from '../src/places.mjs';
 import {validateGraph} from '../src/navigation.mjs';
 import {qualityReport} from '../src/quality.mjs';
 import {candidateRendering,validateHeightOverride} from '../src/heights.mjs';
+import {validateBuildingAppearance} from '../src/building-appearance.mjs';
 const read=async file=>JSON.parse(await readFile(new URL('../data/'+file,import.meta.url)));
 const [catalog,footprints,candidates,places,graph,heights,points,walkways]=await Promise.all(['buildings.json','building-footprints.geojson','building-footprint-candidates.geojson','places.geojson','pedestrian-graph.json','height-overrides.json','buildings-geocoded.geojson','walkways.geojson'].map(read));
 const rows=catalog.buildings,codes=rows.map(b=>b.id);
@@ -17,6 +18,7 @@ if(JSON.stringify(await read('building-rendering.json'))!==JSON.stringify(expect
 const expectedReport=qualityReport({buildings:rows,footprints,candidates,places,graph,candidateGraph,heights});
 if(JSON.stringify(await read('coverage-report.json'))!==JSON.stringify(expectedReport))errors.push('Coverage report out of sync: run npm run generate-data');
 errors.push(...validateMedia(await read('building-media.json'),codes));
+errors.push(...validateBuildingAppearance(await read('building-appearance.json'),codes));
 const seen=new Set();
 for(const f of candidates.features) {
   if(seen.has(f.id)||!validGeometry(f.geometry)||!codes.includes(f.properties.building_code)||!validEvidence(f.properties.evidence)||f.properties.review_status!=='candidate-needs-independent-review')errors.push('Invalid candidate footprint');

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KMUTT OpenMap · P5 Accessibility board</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --canvas:#f4f1ea;--surface:#fffefa;--surface-soft:#f3efe7;--ink:#282b29;--muted:#62645e;--line:#ded8cd;--line-strong:#8f8676;
+  --accent:#b94712;--accent-ink:#b94712;--accent-soft:#faeadc;--focus:#a93d0b;
+  --q-surveyed:#2f6b4f;--q-surveyed-bg:#e3efe7;--q-osm:#2d5f7a;--q-osm-bg:#e2edf3;--q-approx:#70501c;--q-approx-bg:#fff1d6;--q-none:#5b5d58;--q-none-bg:#ecebe6;
+  --pin-line:#7a7163;--poi:#3b4744;--poi-ink:#ffffff;--m-ground:#e9e4d8;
+  font-family:"Noto Sans Thai",Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:var(--canvas);
+}
+:root[data-theme=dark]{
+  --canvas:#172b35;--surface:#1c3039;--surface-soft:#253c44;--ink:#f0eee5;--muted:#bdc8c8;--line:#49616a;--line-strong:#7f979e;
+  --accent:#b94712;--accent-ink:#ffb37d;--accent-soft:#513a2c;--focus:#ffba83;
+  --q-surveyed:#9fd8b8;--q-surveyed-bg:#1f4234;--q-osm:#9cc9e3;--q-osm-bg:#1f3d4c;--q-approx:#ffd58a;--q-approx-bg:#4a3b22;--q-none:#d0d4d0;--q-none-bg:#33434a;
+  --pin-line:#9fb0b2;--poi:#d8e2df;--poi-ink:#1c3039;--m-ground:#1a2d36;
+}
+*{box-sizing:border-box} body{margin:0;line-height:1.6}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px;line-height:1.4}
+header p{margin:0;color:var(--muted);font-size:14px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--q-approx-bg);color:var(--q-approx);margin-left:6px;vertical-align:3px}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:99px;overflow:hidden}
+.seg button{border:0;background:none;min-height:40px;padding:0 16px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--canvas)}
+h2{font-size:17px;margin:40px 0 4px;line-height:1.4}
+h2 + p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+.sw{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:36px;padding:0 12px;border-radius:8px;font-weight:600;font-size:14px}
+.ok{color:var(--q-surveyed);font-weight:700} .bad{color:#b3261e;font-weight:700}
+:root[data-theme=dark] .bad{color:#ffb4ab}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.type-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.type-row:first-child{border-top:0}
+.type-row code{font-size:12px;color:var(--muted)}
+.box{background:var(--surface-soft);border-radius:10px;padding:10px 12px}
+.demo-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer;display:grid;place-items:center}
+.target{position:relative}
+.target.show::after{content:"";position:absolute;inset:0;outline:2px dashed #2f6b4f;outline-offset:0;border-radius:inherit;pointer-events:none}
+.link-inline{position:relative;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
+.link-inline::before{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+.link-inline.show::before{outline:2px dashed #2f6b4f}
+.search{display:flex;align-items:center;gap:8px;height:48px;border:1.5px solid var(--line-strong);border-radius:14px;padding:0 14px;background:var(--surface);max-width:360px}
+.search:focus-within{border-color:var(--ink);outline:3px solid var(--focus);outline-offset:2px}
+.search input{border:0;outline:0;background:none;flex:1;font-size:16px}
+.q{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border-radius:99px;font-size:13px;font-weight:600}
+.q-surveyed{background:var(--q-surveyed-bg);color:var(--q-surveyed)}.q-osm{background:var(--q-osm-bg);color:var(--q-osm)}.q-approx{background:var(--q-approx-bg);color:var(--q-approx)}.q-none{background:var(--q-none-bg);color:var(--q-none)}
+.map-strip{background:var(--m-ground);border-radius:12px;padding:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+kbd{font:600 12px Inter,sans-serif;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--surface)}
+ul.plain{margin:0;padding-left:18px;font-size:14px} ul.plain li{margin-bottom:6px}
+.clip-demo{display:flex;gap:16px;flex-wrap:wrap}
+.clip-demo > div{flex:1;min-width:220px}
+.clip{font-size:16px;border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:0 10px;background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>P5 · Accessibility &amp; ภาษาไทยอ่านง่าย <span class="tag">ดีไซน์ ไม่ใช่เว็บจริง</span></h1>
+    <p>ตัวเลข contrast คำนวณตามสูตร WCAG 2.2 · ปัญหาวัดจากเว็บ live (มือถือ 375px, 13 ธ.ค. 2026)</p>
+  </div>
+  <div class="seg" role="group" aria-label="ธีม"><button id="t-light" aria-pressed="true">สว่าง</button><button id="t-dark" aria-pressed="false">มืด</button></div>
+</header>
+
+<h2>1. ปัญหาที่วัดได้จากเว็บ live</h2>
+<p>หน้าการ์ดอาคาร N9 บนมือถือ 375px</p>
+<div class="card">
+<table>
+<tr><th>จุด</th><th>วัดได้</th><th>เกณฑ์</th></tr>
+<tr><td>ข้อความไทย 9px (ชื่อรอง, "BUILDING · BANGMOD", คำอธิบายรูป)</td><td class="bad">9px</td><td>≥ 12px (ป้ายเล็ก) · ≥ 14px (เนื้อหา)</td></tr>
+<tr><td>ปุ่มและตารางข้อมูลในการ์ด (Google Maps, คัดลอกลิงก์, dt/dd)</td><td class="bad">11px</td><td>ปุ่ม ≥ 15px · ข้อมูล ≥ 14px</td></tr>
+<tr><td>ลิงก์ในข้อความ ("ชื่ออาคาร: มจธ.", "พิกัดอ้างอิง")</td><td class="bad">สูง 22px</td><td>พื้นที่แตะ ≥ 44px (หรือ ≥ 24px + เว้นระยะ ตาม WCAG 2.5.8)</td></tr>
+<tr><td>Checkbox "เส้นทางวีลแชร์"</td><td class="bad">20×20px</td><td>ทั้งแถว label ต้องแตะได้ ≥ 44px</td></tr>
+<tr><td>Handle ปรับขนาด sheet</td><td class="bad">สูง 36px</td><td>≥ 44px</td></tr>
+<tr><td><code>line-height</code> ของ body</td><td class="bad">normal</td><td>1.6 สำหรับไทย (สระบน/วรรณยุกต์ไม่ชนบรรทัดบน)</td></tr>
+<tr><td>Web font</td><td class="bad">ไม่ได้โหลด (ใช้ฟอนต์เครื่อง)</td><td>self-host Noto Sans Thai เพื่อให้หน้าตาเหมือนกันทุกเครื่อง</td></tr>
+<tr><td>Focus ring, prefers-reduced-motion, <code>lang="th"</code>, skip link</td><td class="ok">มีแล้ว</td><td>คงไว้</td></tr>
+</table>
+</div>
+
+<h2>2. Contrast ของ token</h2>
+<p>ข้อความต้องได้ ≥ 4.5:1 · ขอบ input, ไอคอน และหมุดบนแผนที่ (non-text) ต้องได้ ≥ 3:1</p>
+<div class="grid2">
+<div class="card"><table id="c-light"><tr><th>ธีมสว่าง</th><th>ตัวอย่าง</th><th>ค่า</th></tr></table></div>
+<div class="card"><table id="c-dark"><tr><th>ธีมมืด</th><th>ตัวอย่าง</th><th>ค่า</th></tr></table></div>
+</div>
+
+<h2>3. ตัวอักษรภาษาไทย</h2>
+<p>Noto Sans Thai (หลัก) + Inter (ตัวเลข/ละติน) · ขนาดต่ำสุด 12px ใช้กับป้ายสั้นเท่านั้น</p>
+<div class="card">
+  <div class="type-row"><code>title · 18/1.4 · 700</code><div style="font-size:18px;font-weight:700;line-height:1.4">อาคารสถาบันวิทยาการหุ่นยนต์ภาคสนาม</div></div>
+  <div class="type-row"><code>section · 17/1.4 · 700</code><div style="font-size:17px;font-weight:700;line-height:1.4">อาคารในบางมด</div></div>
+  <div class="type-row"><code>body · 15/1.6 · 400</code><div style="font-size:15px">พิกัดมาจากเว็บไซต์รวมสถานที่ภายนอก ยังไม่ได้เทียบกับรูปอาคารจริง อาจคลาดหลายสิบเมตร</div></div>
+  <div class="type-row"><code>button · 15/1.3 · 600</code><div style="font-size:15px;font-weight:600">นำทาง · ช่วยระบุตำแหน่ง</div></div>
+  <div class="type-row"><code>secondary · 14/1.5 · 400</code><div style="font-size:14px;color:var(--muted)">Institute of Field Robotics Building · ที่มา: OpenStreetMap</div></div>
+  <div class="type-row"><code>label · 13/1.5 · 600</code><div style="font-size:13px;font-weight:600;color:var(--muted)">ตำแหน่ง · ข้อมูลที่ยังไม่มี</div></div>
+  <div class="type-row"><code>badge · 12/1.4 · 600 (ขั้นต่ำ)</code><div><span class="q q-approx" style="font-size:12px">โดยประมาณ</span></div></div>
+  <div class="type-row"><code>ห้ามใช้</code><div style="font-size:12px;color:var(--muted)">ตัวพิมพ์ใหญ่ละตินแบบ letter-spacing เช่น "BUILDING · BANGMOD" (screen reader อ่านทีละตัว) · ตัวเอียงภาษาไทย · ข้อความไทย &lt; 12px</div></div>
+</div>
+<div class="clip-demo" style="margin-top:14px">
+  <div><div style="font-size:13px;color:var(--muted);margin-bottom:6px">line-height: normal ในกล่องสูงพอดี → วรรณยุกต์โดนตัด</div><div class="clip" style="line-height:1.0;height:18px">ผู้ใช้ที่นี่ต้องรู้ว่าตึกไหนอยู่ตรงไหน</div></div>
+  <div><div style="font-size:13px;color:var(--muted);margin-bottom:6px">line-height: 1.6 → อ่านครบ</div><div class="clip" style="line-height:1.6;height:auto">ผู้ใช้ที่นี่ต้องรู้ว่าตึกไหนอยู่ตรงไหน</div></div>
+</div>
+
+<h2>4. พื้นที่แตะและ focus</h2>
+<p>กด Tab เพื่อดู focus ring · กดปุ่มด้านล่างเพื่อแสดงพื้นที่แตะจริง (เส้นประเขียว)</p>
+<div class="card">
+  <div class="demo-row" style="margin-bottom:16px"><button class="btn" id="show-t">แสดงพื้นที่แตะ</button></div>
+  <div class="demo-row">
+    <button class="btn primary target">นำทาง</button>
+    <button class="btn target">แชร์</button>
+    <button class="chip target">ฝั่งเหนือ</button>
+    <button class="icon-btn target" aria-label="ตำแหน่งของฉัน"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+    <span style="font-size:15px">ข้อมูลจาก <a href="#" class="link-inline target-link">OpenStreetMap</a></span>
+  </div>
+  <div style="margin-top:16px"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input placeholder="ค้นหาอาคาร (ขนาด 16px กัน iOS ซูมเอง)" aria-label="ค้นหาอาคาร"/></label></div>
+  <ul class="plain" style="margin-top:14px">
+    <li>ปุ่มหลัก/รอง สูง 48px · ชิป 40px + ระยะห่าง 8px (รวมพื้นที่แตะ ≥ 44px) · ปุ่มไอคอน 44×44px</li>
+    <li>ลิงก์ในประโยคขยายพื้นที่แตะด้วย pseudo-element สูง 44px (ไม่ทำให้บรรทัดสูงขึ้น)</li>
+    <li>Focus: outline 3px <code>--focus</code> offset 2px ทุก element; ช่องค้นหาใช้ <code>:focus-within</code></li>
+    <li>ห้าม <code>outline:0</code> โดยไม่มีสิ่งทดแทน (ตอนนี้มีที่ <code>#detail-name:focus</code> → ใช้ได้เพราะเป็น heading ที่รับ focus ด้วยโปรแกรม แต่ต้องไม่ทำกับ control)</li>
+  </ul>
+</div>
+
+<h2>5. ไม่พึ่งสีอย่างเดียว</h2>
+<p>ป้ายความแม่นยำมีทั้งไอคอนรูปทรงและคำ · หมุดบนแผนที่ใช้ขอบทึบ/เส้นประ</p>
+<div class="card">
+  <div class="demo-row">
+    <span class="q q-surveyed"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12.5 4.5 4.5L19 7"/></svg>สำรวจแล้ว</span>
+    <span class="q q-osm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>จาก OSM</span>
+    <span class="q q-approx"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 3"><circle cx="12" cy="12" r="8"/></svg>โดยประมาณ</span>
+    <span class="q q-none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>ไม่มีตำแหน่ง</span>
+  </div>
+  <div class="map-strip" style="margin-top:14px">
+    <svg width="52" height="30"><rect x="2" y="2" width="48" height="22" rx="6" fill="var(--surface)" stroke="var(--pin-line)" stroke-width="1.5"/><text x="26" y="17" text-anchor="middle" font-family="Inter" font-weight="700" font-size="11" fill="var(--ink)">N10</text></svg>
+    <svg width="52" height="30"><rect x="2" y="2" width="48" height="22" rx="6" fill="var(--surface)" stroke="var(--pin-line)" stroke-width="1.5" stroke-dasharray="3 2.5"/><text x="26" y="17" text-anchor="middle" font-family="Inter" font-weight="700" font-size="11" fill="var(--ink)">N9</text></svg>
+    <svg width="28" height="28"><circle cx="14" cy="14" r="11" fill="var(--poi)" stroke="var(--surface)" stroke-width="2"/><text x="14" y="18" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="var(--poi-ink)">P</text></svg>
+    <span style="font-size:13px;color:var(--muted)">พื้นแผนที่ · ขอบหมุด ≥ 3:1 ทั้งสองธีม</span>
+  </div>
+</div>
+
+<h2>6. คีย์บอร์ด</h2>
+<p>ทุกอย่างที่ทำด้วยนิ้วได้ ต้องทำด้วยคีย์บอร์ดได้</p>
+<div class="card"><table>
+<tr><th>ปุ่ม</th><th>ที่ไหน</th><th>ผล</th></tr>
+<tr><td><kbd>/</kbd></td><td>ทั้งหน้า (ยกเว้นขณะพิมพ์)</td><td>โฟกัสช่องค้นหา</td></tr>
+<tr><td><kbd>↓</kbd> / <kbd>↑</kbd></td><td>ช่องค้นหา → รายการ</td><td>เลื่อนไปมาในผลค้นหา · <kbd>Enter</kbd> เปิดการ์ด</td></tr>
+<tr><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>handle ของ sheet</td><td>ไประดับถัดไป · <kbd>↑</kbd><kbd>↓</kbd> ปรับทีละระดับ · <kbd>Home</kbd>/<kbd>End</kbd> = peek/full</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>การ์ด / legend / แผงเกี่ยวกับ</td><td>ปิดชั้นบนสุด แล้วคืน focus ให้สิ่งที่เปิดมัน</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>dialog</td><td>วนอยู่ใน dialog (focus trap)</td></tr>
+<tr><td><kbd>+</kbd> <kbd>−</kbd> ลูกศร</td><td>แผนที่ (เมื่อ focus)</td><td>ซูม/เลื่อน (MapLibre keyboard handler เดิม)</td></tr>
+</table></div>
+
+<h2>7. Screen reader</h2>
+<p>ประกาศผ่าน live region เดียว (<code>role="status"</code>, polite) ไม่ประกาศซ้ำ</p>
+<div class="card"><ul class="plain">
+  <li>ค้นหา: "พบ 3 อาคาร" (หน่วงหลังพิมพ์หยุด 400ms)</li>
+  <li>เปิดการ์ด: focus ไปที่ชื่ออาคาร (h2) · อ่าน "N9 อาคารสถาบันวิทยาการหุ่นยนต์ภาคสนาม, ตำแหน่งโดยประมาณ"</li>
+  <li>อาคารไม่มีตำแหน่ง: "อาคารนี้ยังไม่มีหมุดบนแผนที่"</li>
+  <li>เปิด/ปิดชั้นบริการ: "แสดงร้านและบริการบนแผนที่" / "ซ่อนร้านและบริการ"</li>
+  <li>ไอคอน tier ในรายการ: <code>role="img" aria-label="ตำแหน่งโดยประมาณ"</code></li>
+  <li>Handle: <code>aria-label</code> เปลี่ยนตามสถานะ + <code>aria-expanded</code></li>
+  <li>แผนที่ canvas: <code>aria-label="แผนที่ 3D วิทยาเขตบางมด"</code> + ทุกอย่างบนแผนที่ต้องเข้าถึงได้จากรายการด้วย (แผนที่ไม่ใช่ทางเดียว)</li>
+  <li>รหัสละติน + ไทย: ใช้ <code>lang="en"</code> กับชื่ออังกฤษ เพื่อให้ TTS อ่านถูกภาษา</li>
+</ul></div>
+</div>
+<script>
+const rows={light:[["ink / surface","#282b29","#fffefa",14.18,"text"],["muted / surface","#62645e","#fffefa",5.94,"text"],["muted / surface-soft","#62645e","#f3efe7",5.23,"text"],["accent / surface","#b94712","#fffefa",5.24,"text"],["white / accent (ปุ่มหลัก)","#ffffff","#b94712",5.29,"text"],["q-osm","#2d5f7a","#e2edf3",5.82,"text"],["q-approx","#70501c","#fff1d6",6.59,"text"],["q-none","#5b5d58","#ecebe6",5.58,"text"],["q-surveyed","#2f6b4f","#e3efe7",5.32,"text"],["ขอบ input เดิม --line","#ded8cd","#fffefa",1.41,"ui"],["ขอบ input ใหม่ --line-strong","#8f8676","#fffefa",3.56,"ui"],["ขอบหมุด #8f8676 / พื้นแผนที่","#8f8676","#e9e4d8",2.83,"ui"],["ขอบหมุดใหม่ #7a7163 / พื้นแผนที่","#7a7163","#e9e4d8",3.79,"ui"],["หมุดบริการ / พื้นแผนที่","#3b4744","#e9e4d8",7.63,"ui"]],
+dark:[["ink / surface","#f0eee5","#1c3039",11.8,"text"],["muted / surface","#bdc8c8","#1c3039",8.01,"text"],["accent-ink / surface","#ffb37d","#1c3039",7.83,"text"],["white / accent","#ffffff","#b94712",5.29,"text"],["q-osm (ใหม่)","#9cc9e3","#1f3d4c",6.49,"text"],["q-approx (ใหม่)","#ffd58a","#4a3b22",7.8,"text"],["q-none (ใหม่)","#d0d4d0","#33434a",6.86,"text"],["q-surveyed (ใหม่)","#9fd8b8","#1f4234",6.88,"text"],["ขอบ input เดิม --line","#49616a","#1c3039",2.09,"ui"],["ขอบ input ใหม่ --line-strong","#7f979e","#1c3039",4.46,"ui"],["ขอบหมุด (ใหม่) / พื้นแผนที่","#9fb0b2","#1a2d36",6.33,"ui"],["หมุดบริการ (ใหม่) / พื้นแผนที่","#d8e2df","#1a2d36",10.77,"ui"]]};
+for(const k of ["light","dark"]){const t=document.getElementById("c-"+k);rows[k].forEach(([n,fg,bg,r,type])=>{const need=type==="text"?4.5:3;const pass=r>=need;t.insertAdjacentHTML("beforeend",`<tr><td>${n}</td><td><span class="sw" style="color:${type==="text"?fg:"transparent"};background:${bg};${type==="ui"?`box-shadow:inset 0 0 0 2px ${fg}`:""}">${type==="text"?"ตัวอย่าง Aa":"&nbsp;"}</span></td><td class="${pass?"ok":"bad"}">${r}:1 ${pass?"✓":"✗"}<br><small style="color:var(--muted);font-weight:400">ต้อง ≥ ${need}</small></td></tr>`)})}
+const setTheme=d=>{document.documentElement.dataset.theme=d?"dark":"light";document.getElementById("t-dark").setAttribute("aria-pressed",d);document.getElementById("t-light").setAttribute("aria-pressed",!d)};
+document.getElementById("t-dark").onclick=()=>setTheme(true);document.getElementById("t-light").onclick=()=>setTheme(false);
+document.getElementById("show-t").onclick=e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);e.currentTarget.textContent=on?"ซ่อนพื้นที่แตะ":"แสดงพื้นที่แตะ";document.querySelectorAll(".target,.target-link").forEach(x=>x.classList.toggle("show",on))};
+</script>
+</body>
+</html>

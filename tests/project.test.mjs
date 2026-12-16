@@ -72,3 +72,13 @@ test('initiator and project governance are identified',()=>{
   assert.match(readme,/not an official KMUTT service/i);
   assert.match(exportPackage([]),/UNVERIFIED/);
 });
+
+test('every browser test that CI selects by name exists',async()=>{
+ const {readdir,readFile}=await import('node:fs/promises');
+ const workflow=await readFile(new URL('../.github/workflows/test.yml',import.meta.url),'utf8');
+ const names=[...workflow.matchAll(/--grep '([^']+)'/g)].map(match=>match[1]);
+ const dir=new URL('./e2e/',import.meta.url);
+ const specs=(await Promise.all((await readdir(dir)).filter(name=>name.endsWith('.spec.mjs')).map(name=>readFile(new URL(name,dir),'utf8')))).join('\n');
+ const titles=[...specs.matchAll(/^test\((['"`])(.+?)\1,/gm)].map(match=>match[2]);
+ for(const name of names)assert.ok(titles.some(title=>title.includes(name)),`CI selects "${name}", but no e2e test has that title`);
+});
