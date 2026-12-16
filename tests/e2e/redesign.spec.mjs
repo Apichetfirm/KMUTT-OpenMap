@@ -51,3 +51,29 @@ test('unknown geometry and media stay honest through selection and candidate pre
  expect(await page.evaluate(async()=>(await window.__map.getSource('campus-footprints').getData()).features.length)).toBe(0);
  await page.locator('#cancel-mapping').click();await expect(page.locator('.selected-pin')).toHaveCount(1);expect(errors).toEqual([]);
 });
+
+test('short landscape keeps attribution, map tools and primary actions clear',async({page})=>{
+ await fixture(page);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:667,height:375});await page.goto('/?building=N16');
+ await expect(page.locator('#toggle3d')).toBeEnabled();
+ for(const selector of ['#directions','#share-building','#reset-view','#locate']){
+  const target=page.locator(selector).first();await expect(target).toBeInViewport({ratio:1});
+  expect(await target.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+ }
+ // Small screens collapse the credit behind its own button; it must still open and stay clickable.
+ const attribution=page.locator('.maplibregl-ctrl-attrib-button'),copyright=page.locator('.maplibregl-ctrl-attrib a[href="https://www.openstreetmap.org/copyright"]');
+ await expect(copyright).toHaveCount(1);
+ if(!await copyright.isVisible()){await expect(attribution).toBeInViewport({ratio:1});await attribution.click();}
+ await expect(copyright).toBeInViewport({ratio:1});await copyright.click({trial:true,timeout:2000});
+ for(const code of ['N9','N10','N11','N17','N20']){
+  await page.locator('#search').fill(code);await page.locator('#search').press('Enter');
+  await expect(page.locator('#detail-code')).toHaveText(code);
+  await expect.poll(()=>page.locator('#detail').evaluate(e=>({top:e.scrollTop,left:e.scrollLeft})),{message:`${code}: new card starts at both scroll origins`}).toEqual({top:0,left:0});
+  const widths=await page.locator('#detail').evaluate(e=>({scrollWidth:e.scrollWidth,clientWidth:e.clientWidth,children:[...e.querySelectorAll('.building-media,.detail-title-line,.detail-actions,#street-view')].map(n=>({class:n.className,id:n.id,width:n.getBoundingClientRect().width,scrollWidth:n.scrollWidth}))}));
+  expect(widths.scrollWidth<=widths.clientWidth,`${code}: card has no horizontal overflow; ${JSON.stringify(widths)}`).toBe(true);
+  for(const selector of ['#directions','#share-building']){
+   const geometry=await page.locator(selector).evaluate(e=>{const p=e.closest('.detail'),r=e.getBoundingClientRect(),box=p.getBoundingClientRect();return {target:{x:r.x,y:r.y,width:r.width,height:r.height},panel:{x:box.x,y:box.y,width:box.width,height:box.height},scrollTop:p.scrollTop,scrollLeft:p.scrollLeft,scrollWidth:p.scrollWidth,clientWidth:p.clientWidth};});
+   await expect(page.locator(selector),`${code} ${selector} must remain fully visible; ${JSON.stringify(geometry)}`).toBeInViewport({ratio:1});
+   await page.locator(selector).click({trial:true});
+  }
+ }
+});
