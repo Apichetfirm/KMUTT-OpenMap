@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KMUTT OpenMap · Mockup P3 (สัญลักษณ์บนแผนที่)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --canvas:#f4f1ea; --surface:#fffefa; --surface-soft:#f3efe7; --ink:#282b29; --muted:#62645e; --line:#ded8cd;
+  --accent:#b94712; --focus:#a93d0b;
+  --q-osm:#2d5f7a; --q-osm-bg:#e2edf3; --q-approx:#70501c; --q-approx-bg:#fff1d6; --q-none:#5b5d58; --q-none-bg:#ecebe6;
+  /* NEW P3: สีของหมุดบริการ — เข้ม เป็นกลาง ไม่ชนกับ accent (accent สงวนไว้ให้ "สิ่งที่เลือก" + ปุ่มหลัก) */
+  --poi:#3b4744; --poi-ink:#ffffff; --poi-ring:#fffefa;
+  --pin-line:#8f8676;
+  --m-ground:#e9e4d8; --m-campus:#f4f1ea; --m-green:#dde5cf; --m-water:#cadfe2; --m-road:#fffdf8; --m-top:#ead6b4; --m-side:#c8a578;
+  --shadow-float:0 6px 20px #34433b24, 0 1px 3px #34433b14; --shadow-sheet:0 -6px 28px #34433b1f;
+  font-family:Inter,"Noto Sans Thai",ui-sans-serif,system-ui,sans-serif; color:var(--ink); background:#e7e2d7;
+}
+*{box-sizing:border-box} body{margin:0} button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.board{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+.board h1{font-size:20px;margin:0 0 4px}
+.board > p{margin:0 0 18px;color:var(--muted);font-size:14px;line-height:1.6}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--q-approx-bg);color:var(--q-approx);margin-left:6px;vertical-align:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.ctrl button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.phones{display:flex;gap:36px;flex-wrap:wrap;justify-content:center}
+.col h2{font-size:14px;margin:0 0 10px;text-align:center}
+.col h2 span{font-weight:400;color:var(--muted)}
+.phone{width:375px;height:700px;border-radius:44px;background:#1d1f1e;padding:10px;box-shadow:0 24px 50px #0000002b}
+.screen{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:var(--m-ground)}
+svg.map{position:absolute;inset:0;width:100%;height:100%}
+.notes{max-width:900px;margin:36px auto 0;font-size:14px;line-height:1.65}
+.notes h2{font-size:15px;margin:22px 0 8px}
+.notes ol{padding-left:20px;margin:0} .notes li{margin-bottom:8px}
+.specimen{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:10px}
+.spec-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.spec-card h3{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600}
+.spec-row{display:flex;align-items:center;gap:12px;min-height:40px;font-size:13px}
+.spec-row svg{flex:none}
+
+/* in-phone chrome */
+.topbar{position:absolute;top:14px;left:12px;right:12px;display:flex;gap:8px;z-index:5}
+.brand{flex:none;width:48px;height:48px;border-radius:14px;background:var(--accent);box-shadow:var(--shadow-float)}
+.search{flex:1;height:48px;border-radius:24px;background:var(--surface);box-shadow:var(--shadow-float);display:flex;align-items:center;padding:0 16px;color:var(--muted);font-size:15px}
+.hint{position:absolute;top:72px;left:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:14px;box-shadow:var(--shadow-float);padding:8px 6px 8px 12px;font-size:13px;transition:opacity .25s,transform .25s}
+.hint.off{opacity:0;transform:translateY(-8px);pointer-events:none}
+.hint p{margin:0;flex:1;line-height:1.4}
+.hint .link{border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;min-height:36px;padding:0 6px;cursor:pointer}
+.hint .x{border:0;background:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;color:var(--muted)}
+.fabs{position:absolute;right:12px;bottom:164px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.fab{width:44px;height:44px;border-radius:12px;border:0;background:var(--surface);box-shadow:var(--shadow-float);display:grid;place-items:center;font-weight:700;font-size:13px;cursor:pointer}
+.fab.dark{background:var(--ink);color:#fff}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:152px;z-index:6;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:var(--shadow-sheet);padding:8px 16px}
+.handle{width:40px;height:5px;border-radius:3px;background:#cfc7b8;margin:2px auto 14px}
+.sheet h3{margin:0;font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+/* "before" chrome = ภาพจำลองของเดิมแบบย่อ */
+.old-sheet{position:absolute;left:0;right:0;bottom:0;height:300px;z-index:6;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:var(--shadow-sheet);padding:12px 16px;font-size:13px;color:var(--muted)}
+.old-sheet .row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink)}
+/* legend */
+.pop{position:absolute;inset:0;z-index:20;background:#1b1d1c66;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .2s}
+.pop.open{opacity:1;pointer-events:auto}
+.pop-card{width:100%;max-height:88%;overflow:auto;background:var(--surface);border-radius:22px 22px 0 0;padding:20px 18px 24px}
+.pop-card h3{margin:0 0 2px;font-size:17px}
+.pop-card h4{margin:18px 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.lg{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line);font-size:13px;line-height:1.45}
+.lg svg{flex:none}
+.lg em{font-style:normal;color:var(--muted)}
+.pop-close{margin-top:16px;width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="board">
+  <h1>KMUTT OpenMap · Mockup P3: สัญลักษณ์บนแผนที่ <span class="tag">ดีไซน์ ไม่ใช่เว็บจริง</span></h1>
+  <p>ซ้าย = ภาษาภาพของเดิม (จำลองจากเว็บ live) · ขวา = ที่เสนอ · ตำแหน่งอาคาร 20 แห่งและบริการ 22 จุด ดึงจาก <code>data/buildings.json</code> และ <code>data/places.geojson</code> @6ee7d2f · แผนที่เป็นภาพจำลองแทน MapLibre</p>
+
+  <div class="ctrl" id="ctrl">
+    <button data-k="zoom" aria-pressed="false">ซูมใกล้</button>
+    <button data-k="svc" aria-pressed="false">เปิดชั้น "ร้าน / บริการ"</button>
+    <button data-k="legend" aria-pressed="false">เปิดคำอธิบายสัญลักษณ์</button>
+    <button data-k="hint" aria-pressed="true">คำแนะนำครั้งแรก</button>
+    <button data-k="sel" aria-pressed="false">เลือก N9</button>
+  </div>
+
+  <div class="phones">
+    <div class="col">
+      <h2>ก่อน <span>· ของเดิม</span></h2>
+      <div class="phone"><div class="screen">
+        <svg class="map" id="mapA" viewBox="0 0 375 680" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="topbar"><div class="brand"></div><div class="search">ค้นหาอาคาร เช่น FIBO, N9</div></div>
+        <div class="old-sheet"><div class="handle"></div><div class="row"><span>N9 อาคารสถาบันวิทยาการหุ่นยนต์ฯ</span><span>≈</span></div><div class="row"><span>N10 อาคารสำนักหอสมุด</span><span>≈</span></div><div class="row"><span>N11 อาคารคณะเทคโนโลยีสารสนเทศ</span><span>≈</span></div></div>
+      </div></div>
+    </div>
+    <div class="col">
+      <h2>หลัง <span>· ที่เสนอ</span></h2>
+      <div class="phone"><div class="screen" id="screenB">
+        <svg class="map" id="mapB" viewBox="0 0 375 680" preserveAspectRatio="xMidYMid slice"></svg>
+        <div class="topbar"><div class="brand"></div><div class="search">ค้นหาอาคาร คณะ หรือรหัส เช่น N9</div></div>
+        <div class="hint" id="hint" role="status">
+          <svg width="30" height="20" viewBox="0 0 30 20"><rect x="1" y="2" width="28" height="16" rx="8" fill="#fffefa" stroke="#8f8676" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>
+          <p>เส้นประ = ตำแหน่งประมาณ</p>
+          <button class="link" data-open>ดูสัญลักษณ์</button>
+          <button class="x" id="hint-x" aria-label="ปิดคำแนะนำ">×</button>
+        </div>
+        <div class="fabs">
+          <button class="fab dark">3D</button>
+          <button class="fab" aria-label="ทิศเหนือ"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 16 13H8z" fill="#b94712"/><path d="M12 21 8 13h8z" fill="#9a9a92"/></svg></button>
+          <button class="fab" aria-label="ตำแหน่งของฉัน"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+          <button class="fab" data-open aria-label="คำอธิบายสัญลักษณ์บนแผนที่"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="5" height="4" rx="1"/><path d="M12 7h8"/><circle cx="6.5" cy="16" r="2.5"/><path d="M12 16h8"/></svg></button>
+        </div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <h3>อาคารในบางมด</h3>
+          <div class="chips">
+            <button class="chip" aria-pressed="true">ทั้งหมด</button>
+            <button class="chip" id="svc-chip" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="currentColor" opacity=".9"/></svg>ร้าน / บริการ</button>
+            <button class="chip" aria-pressed="false">ฝั่งเหนือ</button>
+            <button class="chip" aria-pressed="false">ฝั่งใต้</button>
+          </div>
+        </div>
+        <div class="pop" id="legend" role="dialog" aria-modal="true" aria-labelledby="lg-h">
+          <div class="pop-card">
+            <h3 id="lg-h">สัญลักษณ์บนแผนที่</h3>
+            <h4>อาคาร</h4>
+            <div class="lg"><svg width="44" height="22" id="lg-osm"></svg><span>ตำแหน่งจาก OpenStreetMap <em>· 3 อาคาร</em></span></div>
+            <div class="lg"><svg width="44" height="22" id="lg-approx"></svg><span>ตำแหน่งโดยประมาณ อาจคลาดหลายสิบเมตร <em>· 17 อาคาร</em></span></div>
+            <div class="lg"><svg width="44" height="22" id="lg-sel"></svg><span>อาคารที่กำลังดู</span></div>
+            <div class="lg"><svg width="44" height="22"><circle cx="22" cy="11" r="9" fill="#b9471214" stroke="#b94712" stroke-width="1.4" stroke-dasharray="3 3"/></svg><span>บริเวณที่อาคารน่าจะอยู่ (แสดงเมื่อเลือกอาคารที่ตำแหน่งโดยประมาณ)</span></div>
+            <div class="lg"><svg width="44" height="22"></svg><span><em>อีก 15 อาคารยังไม่มีตำแหน่ง จึงไม่แสดงบนแผนที่ ดูได้ในรายการ</em></span></div>
+            <h4>ร้าน / บริการ <span style="font-weight:400">(เปิดจากชิป "ร้าน / บริการ")</span></h4>
+            <div id="lg-poi"></div>
+            <div class="lg"><svg width="44" height="22" id="lg-cluster"></svg><span>ตัวเลข = จำนวนร้านหรือบริการในบริเวณนั้น แตะเพื่อซูมเข้า</span></div>
+            <button class="pop-close" data-close>เข้าใจแล้ว</button>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h2>หลักการ</h2>
+    <ol>
+      <li><b>สีส้ม (accent) สงวนไว้ 2 อย่างเท่านั้น:</b> สิ่งที่กำลังเลือก และปุ่มหลัก ตอนนี้กลุ่มร้านค้า จุดบริการ อาคารที่เลือก และปุ่มต่าง ๆ ใช้ส้มเดียวกันหมด ผู้ใช้เลยแยกไม่ออกว่าวงกลมส้มคืออะไร</li>
+      <li><b>รูปทรงบอกประเภท:</b> อาคาร = ป้ายสี่เหลี่ยมมนมีรหัส · บริการ = วงกลมมีไอคอน · กลุ่มบริการ = วงกลมใหญ่มีตัวเลข + วงซ้อน</li>
+      <li><b>เส้นบอกความแม่นยำ:</b> ขอบทึบ = OSM · ขอบเส้นประ = โดยประมาณ ใช้ภาษาเดียวกับไอคอนในรายการ (P1–P2) ไม่ต้องจำสี</li>
+      <li><b>บริการปิดไว้ก่อนเป็นค่าเริ่มต้น</b> เปิดด้วยชิป "ร้าน / บริการ" แผนที่ตอนเปิดเว็บจึงเหลือแค่อาคาร อ่านง่ายขึ้นมาก</li>
+      <li><b>คำอธิบายสัญลักษณ์เปิดได้ 2 ทาง:</b> ปุ่มที่ 4 ข้างแผนที่ และคำแนะนำที่ขึ้นครั้งแรกครั้งเดียว (ปิดแล้วจำไว้ในเครื่อง)</li>
+      <li><b>จำนวนในคำอธิบายคำนวณจากข้อมูลจริงเสมอ</b> และบอกตรง ๆ ว่ามีอีก 15 อาคารที่ไม่แสดงเพราะยังไม่มีตำแหน่ง</li>
+    </ol>
+    <h2>Specimen</h2>
+    <div class="specimen" id="specimen"></div>
+  </section>
+</div>
+
+<script>
+const BLD=`N2|approx|100.49514,13.65183
+N3|approx|100.49489,13.65246
+N5|approx|100.49458,13.65314
+N9|approx|100.49433,13.65439
+N10|osm|100.49389,13.65278
+N11|approx|100.49373,13.65256
+N15|approx|100.49338,13.65207
+N16|approx|100.49406,13.65214
+N17|osm|100.49393,13.65147
+N20|osm|100.49334,13.65152
+S3|approx|100.49518,13.64996
+S4|approx|100.49421,13.65006
+S5|approx|100.49453,13.64943
+S7|approx|100.49428,13.64916
+S9|approx|100.49356,13.64905
+S10|approx|100.49366,13.64957
+S11|approx|100.49340,13.64972
+S12|approx|100.49273,13.64949
+S13|approx|100.49190,13.65002
+S15|approx|100.49333,13.65030`.split("\n").map(l=>{const[id,q,c]=l.split("|");const[x,y]=c.split(",").map(Number);return{id,q,lng:x,lat:y}});
+const POI=[["library",100.49389,13.65278],["parking",100.49563,13.65036],["transport",100.49542,13.65182],["library",100.4951,13.65341],["convenience",100.49477,13.64881],["transport",100.4914,13.6499],["transport",100.49183,13.64946],["cafe",100.49561,13.65055],["cafe",100.49571,13.65045],["restaurant",100.49175,13.65103],["parking",100.49351,13.65084],["parking",100.49563,13.65038],["parking",100.49484,13.64974],["parking",100.49367,13.64922],["cafe",100.49432,13.64942],["parking",100.4946,13.65292],["parking",100.49545,13.65254],["cafe",100.49308,13.65191],["parking",100.49573,13.65067],["parking",100.49478,13.64915],["convenience",100.4937,13.65029],["restroom",100.49262,13.65183]];
+/* กลุ่มบริการ 5 กลุ่ม จาก 11 category ในข้อมูล */
+const GROUP={restaurant:"food",cafe:"food",canteen:"food",convenience:"shop",pharmacy:"shop",transport:"transit",parking:"park",clinic:"health",library:"info",visitor:"info",restroom:"info"};
+const GLYPH={
+  food:'<path d="M-3.2-4.5v3.2a1.6 1.6 0 0 0 3.2 0v-3.2M-1.6-4.5V4.5M2.6-4.5c1.2 0 1.6 1.6 1.6 3.2s-.8 2-1.6 2V4.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>',
+  shop:'<path d="M-4-1.5h8l-.8 6h-6.4zM-2-1.5v-1.3a2 2 0 0 1 4 0v1.3" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>',
+  transit:'<rect x="-4" y="-4.6" width="8" height="7.4" rx="1.6" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M-4-.6h8M-2.4 4.4v-1.4M2.4 4.4v-1.4" stroke="#fff" stroke-width="1.4"/>',
+  park:'<text x="0" y="3.6" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="10" fill="#fff">P</text>',
+  health:'<path d="M-1.4-4.5h2.8v3.1h3.1v2.8h-3.1v3.1h-2.8v-3.1h-3.1v-2.8h3.1z" fill="#fff"/>',
+  info:'<text x="0" y="3.8" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="10" fill="#fff">i</text>'
+};
+const GROUP_LABEL={food:"ร้านอาหาร / คาเฟ่ / โรงอาหาร",shop:"ร้านสะดวกซื้อ / ร้านยา",transit:"ป้ายรถ / ขนส่ง",park:"ที่จอดรถ",health:"คลินิก / พยาบาล",info:"ห้องสมุด / จุดบริการ / ห้องน้ำ"};
+
+const NS="http://www.w3.org/2000/svg";
+const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+let S={zoom:false,svc:false,legend:false,hint:true,sel:null};
+
+function proj(lng,lat){
+  let x=(lng-100.4910)/0.0050*375, y=130+(13.6547-lat)/0.0060*380;
+  if(S.zoom){const f=S.sel?BLD.find(b=>b.id===S.sel):{lng:100.49389,lat:13.65278};const[cx,cy]=[(f.lng-100.4910)/0.0050*375,130+(13.6547-f.lat)/0.0060*380];x=(x-cx)*2.2+187;y=(y-cy)*2.2+310;}
+  return[x,y];
+}
+function base(svg){
+  svg.innerHTML="";
+  const g=el("g",{},svg);
+  el("rect",{x:-400,y:-400,width:1200,height:1500,fill:"var(--m-ground)"},g);
+  const P=(pts)=>pts.map(([a,b])=>proj(a,b).join(",")).join(" ");
+  el("polygon",{points:P([[100.4915,13.6553],[100.4955,13.6556],[100.4958,13.6522],[100.4957,13.6490],[100.4912,13.6487],[100.4913,13.6520]]),fill:"var(--m-campus)",stroke:"#d8d0c0","stroke-width":1.5},g);
+  el("polygon",{points:P([[100.4925,13.6524],[100.4948,13.6525],[100.4949,13.6516],[100.4926,13.6515]]),fill:"var(--m-green)"},g);
+  [[[100.4900,13.6511],[100.4970,13.6513]],[[100.4936,13.6560],[100.4937,13.6480]],[[100.4900,13.6535],[100.4970,13.6537]],[[100.4921,13.6560],[100.4920,13.6480]]].forEach(l=>{const[a,b]=l.map(p=>proj(...p));el("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"var(--m-road)","stroke-width":S.zoom?16:9,"stroke-linecap":"round"},g)});
+  BLD.forEach((b,i)=>{const[x,y]=proj(b.lng,b.lat);const k=S.zoom?2:1;const w=(24+(i*7)%16)*k,h=(16+(i*5)%12)*k,d=7*k;
+    const gg=el("g",{transform:`translate(${x-w/2},${y-h/2})`},g);
+    el("path",{d:`M0 ${h}h${w}v${d}H0z`,fill:"var(--m-side)"},gg);el("rect",{width:w,height:h,rx:2,fill:b.id===S.sel?"#f2b48c":"var(--m-top)",stroke:b.id===S.sel?"#b94712":"#d9bf97","stroke-width":.8},gg)});
+  return g;
+}
+/* ----- simple screen-space clustering ----- */
+function cluster(pts,r){
+  const out=[];pts.forEach(p=>{const c=out.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<r);if(c){c.items.push(p);c.x=(c.x*(c.items.length-1)+p.x)/c.items.length;c.y=(c.y*(c.items.length-1)+p.y)/c.items.length}else out.push({x:p.x,y:p.y,items:[p]})});return out;
+}
+/* ----- BEFORE ----- */
+function drawA(){
+  const g=base(document.getElementById("mapA"));
+  BLD.forEach(b=>{const[x,y]=proj(b.lng,b.lat);const t=el("text",{x,y:y-14,"text-anchor":"middle","font-size":11,"font-family":"Inter,sans-serif",fill:"#423b2d",stroke:"#fffdf6","stroke-width":3,"paint-order":"stroke"},g);t.textContent=b.id});
+  const pts=POI.map(([c,a,b])=>{const[x,y]=proj(a,b);return{x,y,c}});
+  cluster(pts,S.zoom?20:45).forEach(c=>{
+    if(c.items.length>1){el("circle",{cx:c.x,cy:c.y,r:15,fill:"#bb6c37",stroke:"#fff","stroke-width":2},g);const t=el("text",{x:c.x,y:c.y+4,"text-anchor":"middle","font-size":11,"font-family":"Inter,sans-serif",fill:"#282b29"},g);t.textContent=c.items.length}
+    else el("circle",{cx:c.x,cy:c.y,r:7,fill:"#bb6c37",stroke:"#fff","stroke-width":2},g)});
+  if(S.sel){const b=BLD.find(b=>b.id===S.sel);const[x,y]=proj(b.lng,b.lat);const gg=el("g",{transform:`translate(${x-22},${y-34})`},g);el("rect",{width:44,height:22,rx:11,fill:"#b94712"},gg);const t=el("text",{x:22,y:15,"text-anchor":"middle","font-size":11,"font-weight":700,fill:"#fff","font-family":"Inter,sans-serif"},gg);t.textContent=b.id+" ≈"}
+}
+/* ----- AFTER ----- */
+function buildingPin(parent,x,y,id,q,sel){
+  const w=id.length*7+16,h=20;const g=el("g",{transform:`translate(${x-w/2},${y-h-10})`},parent);
+  el("path",{d:`M${w/2-4} ${h}l4 5 4-5`,fill:sel?"#b94712":"#fffefa",stroke:sel?"#b94712":"var(--pin-line)","stroke-width":1.3},g);
+  el("rect",{width:w,height:h,rx:6,fill:sel?"#b94712":"#fffefa",stroke:sel?"#b94712":"var(--pin-line)","stroke-width":1.5,...(q==="approx"&&!sel?{"stroke-dasharray":"3 2.5"}:{})},g);
+  el("rect",{x:w/2-3,y:h-1,width:6,height:2,fill:sel?"#b94712":"#fffefa"},g);
+  const t=el("text",{x:w/2,y:14,"text-anchor":"middle","font-size":11,"font-weight":700,"font-family":"Inter,sans-serif",fill:sel?"#fff":"#282b29"},g);t.textContent=id;
+  return g;
+}
+function poiPin(parent,x,y,grp){const g=el("g",{transform:`translate(${x},${y})`},parent);el("circle",{r:11,fill:"var(--poi)",stroke:"var(--poi-ring)","stroke-width":2},g);g.insertAdjacentHTML("beforeend",GLYPH[grp]);return g}
+function clusterPin(parent,x,y,n){const g=el("g",{transform:`translate(${x},${y})`},parent);el("circle",{r:17,fill:"#fffefa",stroke:"var(--poi)","stroke-width":1.5},g);el("circle",{r:13,fill:"var(--poi)"},g);const t=el("text",{y:4,"text-anchor":"middle","font-size":12,"font-weight":700,"font-family":"Inter,sans-serif",fill:"#fff"},g);t.textContent=n;return g}
+function drawB(){
+  const g=base(document.getElementById("mapB"));
+  if(S.sel){const b=BLD.find(b=>b.id===S.sel);if(b.q==="approx"){const[x,y]=proj(b.lng,b.lat);el("circle",{cx:x,cy:y,r:S.zoom?62:32,fill:"#b9471214",stroke:"#b94712","stroke-width":1.4,"stroke-dasharray":"4 4"},g)}}
+  if(S.svc){const pts=POI.map(([c,a,b])=>{const[x,y]=proj(a,b);return{x,y,g:GROUP[c]}});
+    cluster(pts,S.zoom?22:40).forEach(c=>c.items.length>1?clusterPin(g,c.x,c.y,c.items.length):poiPin(g,c.x,c.y,c.items[0].g))}
+  BLD.filter(b=>b.id!==S.sel).forEach(b=>{const[x,y]=proj(b.lng,b.lat);buildingPin(g,x,y,b.id,b.q,false)});
+  if(S.sel){const b=BLD.find(b=>b.id===S.sel);const[x,y]=proj(b.lng,b.lat);buildingPin(g,x,y,b.id,b.q,true)}
+}
+/* legend + specimen icons */
+function mini(svgEl,fn){const g=el("g",{},svgEl);fn(g)}
+mini(document.getElementById("lg-osm"),g=>buildingPin(g,22,31,"N10","osm",false));
+mini(document.getElementById("lg-approx"),g=>buildingPin(g,22,31,"N9","approx",false));
+mini(document.getElementById("lg-sel"),g=>buildingPin(g,22,31,"N9","approx",true));
+mini(document.getElementById("lg-cluster"),g=>clusterPin(g,22,11,6));
+document.getElementById("lg-poi").innerHTML=Object.keys(GLYPH).map(k=>`<div class="lg"><svg width="44" height="24" data-g="${k}"></svg><span>${GROUP_LABEL[k]}</span></div>`).join("");
+document.querySelectorAll("#lg-poi [data-g]").forEach(s=>poiPin(s,22,12,s.dataset.g));
+const spec=document.getElementById("specimen");
+spec.innerHTML=`<div class="spec-card"><h3>อาคาร</h3>
+<div class="spec-row"><svg width="50" height="34" id="sp1"></svg>ขอบทึบ · ตำแหน่งจาก OSM</div>
+<div class="spec-row"><svg width="50" height="34" id="sp2"></svg>ขอบเส้นประ · โดยประมาณ</div>
+<div class="spec-row"><svg width="50" height="34" id="sp3"></svg>เลือกอยู่ · accent</div></div>
+<div class="spec-card"><h3>บริการ (วงกลม สีเข้มกลาง)</h3><div id="sp-poi" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+<div class="spec-row" style="margin-top:8px"><svg width="50" height="40" id="sp4"></svg>กลุ่ม · ตัวเลข + วงซ้อน</div></div>
+<div class="spec-card"><h3>ขนาดขั้นต่ำ</h3><div class="spec-row">ป้ายอาคาร สูง 20px · พื้นที่แตะจริง ≥ 44×44px</div><div class="spec-row">หมุดบริการ ⌀22px · กลุ่ม ⌀34px</div><div class="spec-row">ตัวอักษรบนหมุด 11–12px weight 700</div></div>`;
+mini(document.getElementById("sp1"),g=>buildingPin(g,25,34,"N10","osm",false));
+mini(document.getElementById("sp2"),g=>buildingPin(g,25,34,"N9","approx",false));
+mini(document.getElementById("sp3"),g=>buildingPin(g,25,34,"N9","approx",true));
+mini(document.getElementById("sp4"),g=>clusterPin(g,25,20,12));
+document.getElementById("sp-poi").innerHTML=Object.keys(GLYPH).map(k=>`<svg width="28" height="28" data-g="${k}" aria-label="${GROUP_LABEL[k]}"></svg>`).join("");
+document.querySelectorAll("#sp-poi [data-g]").forEach(s=>poiPin(s,14,14,s.dataset.g));
+
+/* state */
+function render(){
+  drawA();drawB();
+  document.getElementById("legend").classList.toggle("open",S.legend);
+  document.getElementById("hint").classList.toggle("off",!S.hint);
+  document.getElementById("svc-chip").setAttribute("aria-pressed",S.svc);
+  document.querySelectorAll("#ctrl [data-k]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k==="sel"?!!S.sel:S[b.dataset.k]));
+}
+document.getElementById("ctrl").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;if(k==="sel")S.sel=S.sel?null:"N9";else S[k]=!S[k];render()});
+document.getElementById("svc-chip").addEventListener("click",()=>{S.svc=!S.svc;render()});
+document.getElementById("hint-x").addEventListener("click",()=>{S.hint=false;render()});
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{S.legend=true;render()}));
+document.querySelector("[data-close]").addEventListener("click",()=>{S.legend=false;render()});
+document.getElementById("legend").addEventListener("click",e=>{if(e.target.id==="legend"){S.legend=false;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.legend){S.legend=false;render()}});
+render();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# คู่มือรับมอบ KMUTT OpenMap
+# คู่มือรับช่วง KMUTT OpenMap
 
-จัดทำ 10 พฤศจิกายน 2569 (Asia/Bangkok) · Initiated by Firm Impulse · FIBO FRAB11
+ปรับปรุง 16 ธันวาคม 2569 (Asia/Bangkok) · Initiated by Firm Impulse · FIBO FRAB11
 
 เอกสารนี้เป็นจุดเริ่มต้นสำหรับทีมรับช่วง รุ่นนี้เป็นเว็บแผนที่ชุมชนของนักศึกษา ไม่ใช่บริการอย่างเป็นทางการของมหาวิทยาลัย เปิดใช้ค้นหาและสำรวจข้อมูลโดยประมาณได้ ส่วนความถูกต้องภาคสนามต้องดำเนินงานตามรายการด้านล่าง ผลทดสอบในรายงานเก่าเป็นหลักฐานของ commit เก่า ให้ใช้ผลตรวจที่ลงวันที่และ SHA ตรงกับงานที่จะรับมอบ
 
@@ -16,6 +16,15 @@
 - `npm run verify` สำหรับตรวจโค้ด ข้อมูล ภาพ unit tests build และ manifest; `npm run handoff` สำหรับจัดชุดส่งต่อ
 
 แหล่งสถานะจริงคือ `data/coverage-report.json` และ [DATA-COVERAGE.md](DATA-COVERAGE.md) อย่านับการเพิ่ม schema หรือทดสอบด้วย fixture เป็นการสำรวจสำเร็จ ภาพถ่ายอาคารที่อนุมัติเผยแพร่ ทางเข้า เส้นทางเดิน และความสูงที่วัดจริงยังเป็นศูนย์
+
+### สิ่งที่เปลี่ยนในรอบ P1–P6 (ธันวาคม 2569)
+
+- มือถือใช้แผงเลื่อนจากขอบล่าง เดสก์ท็อปใช้แผงซ้าย การ์ดอาคารออกแบบใหม่
+- หมุดบอกความแม่นยำของตำแหน่งด้วยรูปทรง มีคำอธิบายสัญลักษณ์และชั้นบริการที่เปิดปิดได้
+- อาคาร 3D มีผนัง หน้าต่าง ต้นไม้ และโหมดกลางวัน/เย็น/กลางคืน โดย 19 อาคารมีรูปลักษณ์ที่อ้างอิงแหล่งได้
+- ปรับขนาดตัวอักษรไทย contrast พื้นที่แตะ และคีย์บอร์ด
+
+กฎและเหตุผลของดีไซน์อยู่ใน [DESIGN-TH.md](DESIGN-TH.md)
 
 ## 2. เริ่มใช้งานในเครื่อง
 
@@ -37,6 +46,38 @@ node source/scripts/serve.mjs site 8080
 ```
 
 Windows ใช้ `START_WINDOWS.bat` สำหรับโหมดพัฒนาได้ ห้ามเปิด `index.html` ด้วย `file://` เซิร์ฟเวอร์ท้องถิ่นผูกกับ loopback; การเปิดใช้สาธารณะให้ใช้ static hosting ผ่าน HTTPS และเผยแพร่เฉพาะ `site/` หรือ `.site/`
+
+### แผนที่โค้ด
+
+ไม่มี framework และไม่มีขั้นตอน compile แก้ไฟล์ใน `src/` แล้วรีเฟรชหน้าเว็บได้เลย
+
+| อยากแก้ | เปิดไฟล์ |
+| --- | --- |
+| โครงหน้าเว็บและข้อความ | `index.html` |
+| สี ระยะ layout | `src/styles.css` (token อยู่ต้นไฟล์) |
+| การ์ดอาคาร | `src/building-detail.mjs`, `src/location-tier.mjs` |
+| แผงมือถือ / เดสก์ท็อป | `src/sheets.mjs` / `src/desktop-layout.mjs` |
+| หมุดและสัญลักษณ์ | `src/map-symbols.mjs` |
+| อาคาร 3D ต้นไม้ แสง | `src/campus-scene.mjs`, `src/campus-layers.mjs` |
+| การค้นหา | `src/search.mjs` |
+| ฟอร์มแจ้งแก้ไข | `src/community-ui.mjs`, `src/contributions.mjs` |
+| ตัวเชื่อมทุกส่วน | `src/main.mjs` |
+| ข้อมูลอาคารและบริการ | `data/buildings.json`, `data/places.geojson` (ไฟล์ที่สร้างอัตโนมัติดูใน `data/README.md` แล้วใช้ `npm run generate-data`) |
+
+### ทำงานหนึ่งชิ้นให้จบ
+
+1. แตก branch จาก `main` แล้วแก้
+2. `npm run verify` ใช้เวลาไม่นาน รันก่อน commit ทุกครั้ง
+3. `npx playwright test` ชุดเต็มใช้เวลาราว 15 นาทีบนโน้ตบุ๊ก ระหว่างแก้ให้รันเฉพาะส่วน เช่น `npx playwright test mobile-sheet --project=mobile`
+4. เปิด PR แล้วรอ CI ผ่าน
+5. **เมื่อ merge เข้า `main` ระบบจะ deploy เว็บจริงทันทีที่ CI ผ่าน** ควรมีเจ้าของโครงการอนุมัติก่อน
+
+### เรื่องที่เคยพลาด
+
+- เทสต์ที่เปลี่ยนหน้าหรือ reload ขณะแผนที่ยังโหลด จะเกิด error ปลอมใน Firefox/WebKit ให้เรียก `waitForMapToSettle` ก่อน (ตัวอย่างใน `tests/e2e/campus-scene.spec.mjs`)
+- Firefox เมื่อรันหลาย worker บางครั้งขึ้น `WebGL is currently disabled` แล้วแผนที่ไม่เปิด ลองซ้ำด้วย `--workers=1` ก่อนสรุปว่าโค้ดพัง
+- CI เรียกเทสต์ `short landscape` ตามชื่อ ถ้าจะเปลี่ยนชื่อต้องแก้ `.github/workflows/test.yml` ด้วย
+- หลังอัปเดต Playwright ต้องรัน `npx playwright install` ใหม่
 
 ## 3. ตรวจรับซอฟต์แวร์
 
@@ -64,7 +105,7 @@ Windows ใช้ `work\venv\Scripts\python.exe` และ `npm run test:e2e` �
 npm run handoff
 ```
 
-ผลอยู่ใต้ `work/handoff-<UTC>/` โดยไม่ทับชุดก่อนหน้า และ CI จะเก็บชุดเดียวกันเป็น artifact ชื่อ `kmutt-openmap-handoff-<SHA>` นาน 30 วัน ดาวน์โหลดได้จากหน้า Actions ของ commit นั้น แล้วสำรองในพื้นที่ของทีมก่อนหมดอายุ:
+ผลอยู่ใต้ `work/handoff-<UTC>/` โดยไม่ทับชุดก่อนหน้า และ CI จะเก็บชุดเดียวกันเป็น artifact ชื่อ `kmutt-openmap-handoff-<SHA>` นาน 1 วัน ดาวน์โหลดได้จากหน้า Actions ของ commit นั้น แล้วสำรองในพื้นที่ของทีมก่อนหมดอายุ:
 
 | รายการ | ใช้ทำอะไร |
 | --- | --- |
@@ -77,7 +118,20 @@ npm run handoff
 
 บน Linux ตรวจทั้งชุดด้วย `sha256sum -c SHA256SUMS` ก่อนติดตั้ง ต้องดู `source_dirty` ด้วย หากเป็น true ให้บันทึก patch/commit ให้ครบก่อนยอมรับเป็นรุ่นทางการ การจัดชุดไม่รัน browser/audit อัตโนมัติ ต้องเก็บผลคำสั่งข้อ 3 ที่ตรงกับ SHA เพิ่มด้วย
 
-## 5. ข้อมูลที่ต้องทำต่อพร้อมผู้รับผิดชอบที่เสนอ
+## 5. งานที่ควรทำต่อ
+
+### งานโค้ดและดีไซน์ เริ่มคนเดียวได้
+
+| งาน | ขนาด | เริ่มที่ | เสร็จเมื่อ |
+| --- | --- | --- | --- |
+| ทดสอบบนมือถือจริง iOS และ Android | เล็ก | [Issue #2](https://github.com/Apichetfirm/KMUTT-OpenMap/issues/2) | บันทึกรุ่นเครื่อง ปัญหา และความลื่นตอนหมุน 3D |
+| ทดสอบ VoiceOver และ TalkBack | เล็ก | `tests/e2e/accessibility.spec.mjs` | ค้นหา เปิดการ์ด และกดนำทางได้โดยไม่มองจอ |
+| เพิ่มความลื่น 3D บนมือถือ | กลาง | `reducedMapDetails` ใน `src/campus-scene.mjs` | FPS สูงกว่าเดิมบนเครื่องจริง รอบ P6b ลด FPS จาก 26.33 เหลือ 21.33 ในการจำลอง Pixel 7 |
+| จับคู่รูปทรง S13 และ N17 | กลาง | `matchLandmarks` ใน `src/campus-scene.mjs` | สีและป้ายขึ้นถูกหลัง ตอนนี้จุดอ้างอิงทับรูปทรงหลังละสองชิ้นจึงเว้นไว้ |
+| หาแหล่งรูปลักษณ์อีก 16 อาคาร (S1 S7 S8 S9 S12 N1 N2 N3 N4 N6 N8 N12 N13 N14 N18 N19) | กลาง | `data/building-appearance.json` | ทุกค่ามีลิงก์ที่ระบุรหัสอาคารชัดเจน และ `npm run validate-data` ผ่าน |
+| แยก `src/main.mjs` และ `src/styles.css` ให้เล็กลง | กลาง | เริ่มจากส่วนที่กำลังจะแก้อยู่แล้ว | เทสต์เดิมผ่านครบ พฤติกรรมไม่เปลี่ยน |
+
+### งานข้อมูลที่ต้องลงพื้นที่หรือขอความร่วมมือ
 
 ชื่อหน่วยงานด้านล่างเป็นบทบาทที่เสนอ ยังไม่มีการติดต่อหรือแต่งตั้งผู้รับผิดชอบแทนผู้ใช้
 
@@ -95,7 +149,24 @@ npm run handoff
 
 CSV ในชุดส่งมอบเป็นคิวงาน ไม่ใช่ตัวนำเข้าที่เผยแพร่ทันที เก็บผลสำรวจในพื้นที่ส่วนตัว จากนั้นนำเฉพาะข้อมูลที่ตรวจสิทธิ์และตรวจอิสระแล้วเข้ากระบวนการ PR ตาม [FIELD-SURVEY.md](FIELD-SURVEY.md) และ [DATA-MODEL.md](DATA-MODEL.md) ห้ามเปิด internal routing หรือเลื่อน candidate เป็น verified เพียงเพราะไฟล์ผ่าน validation
 
-## 6. ลงชื่อรับมอบ
+## 6. โอนเจ้าของ
+
+เจ้าของ repository ปัจจุบันคือบัญชี `Apichetfirm` เลือกทางใดทางหนึ่ง
+
+- **ช่วยพัฒนา:** fork แล้วเปิด PR ทำได้เลย ไม่ต้องขอสิทธิ์
+- **ดูแลร่วม:** เจ้าของเชิญเป็น collaborator
+- **รับช่วงเต็มตัว:** เจ้าของโอน repository ที่ Settings → Transfer ownership แล้วผู้รับตรวจ Settings → Pages ให้ Source เป็น GitHub Actions
+
+หากชื่อบัญชีหรือชื่อ repository เปลี่ยน URL เว็บจะเปลี่ยนตาม ลิงก์อาคารที่แชร์ไปแล้วอาจใช้ไม่ได้ และข้อเสนอที่ผู้ใช้เก็บไว้ในเบราว์เซอร์จะไม่ตามไป ให้ประกาศก่อน แล้วแก้ที่เหล่านี้
+
+- `index.html`, `src/main.mjs`, `src/contributions.mjs` — ลิงก์ GitHub
+- `scripts/verify-production.mjs` — URL ที่ใช้ตรวจหลัง deploy ถ้าไม่แก้ ขั้นตรวจจะล้ม
+- `scripts/serve.mjs` — base path เมื่อเปลี่ยนชื่อ repository
+- `tests/` และ `README.md` — ค้นคำว่า `Apichetfirm` และ `KMUTT-OpenMap`
+
+เว็บไม่มี server ฐานข้อมูล API key หรือรหัสลับให้ส่งต่อ โค้ดใช้ MIT ส่วนข้อมูลแผนที่ใช้ ODbL และต้องคงเครดิต OpenStreetMap ไว้ ดู [DATA-LICENSES.md](../DATA-LICENSES.md)
+
+## 7. ลงชื่อรับมอบ
 
 - [ ] ผู้รับช่วงติดตั้งจาก source และตรวจ static manifest ได้ด้วยตนเอง
 - [ ] มีผล verify, Node/Python tests, dependency audits และ browser matrix ตรงกับ commit

@@ -20,6 +20,7 @@
 | ข้อมูลอาคารในระบบ | 35 อาคาร |
 | จุดบริการ/สถานที่ที่รวบรวมจาก OSM | 73 รายการ (ยังไม่ยืนยันภาคสนาม) |
 | พิกัดอาคาร | มีตำแหน่งอ้างอิงโดยประมาณ 20 อาคาร; อีก 15 อาคารยังไม่มีพิกัด |
+| รูปลักษณ์อาคารที่มีแหล่งอ้างอิง | 19 อาคาร (9 อาคารมีจำนวนชั้น) ใช้ตกแต่งภาพ 3D เท่านั้น |
 | เส้นทางเดินภายในมหาวิทยาลัย | **ยังไม่เปิดใช้งาน** เพราะไม่มีโครงข่ายและทางเข้าอาคารที่ผ่านการตรวจสอบ |
 
 ตัวเลขเป็นสถานะข้อมูลใน Repository ไม่ใช่การรับรองตำแหน่งจริง ดูข้อมูลล่าสุดใน [รายงานความครอบคลุม](docs/DATA-COVERAGE.md)
@@ -81,7 +82,7 @@ Search → inspect → find services → get supported directions → share. PR 
 
 ## รับช่วงพัฒนาและดูแลต่อ
 
-เริ่มจาก [คู่มือรับมอบภาษาไทย](docs/HANDOVER-TH.md) และ [คู่มือดูแล/กู้คืน](docs/OPERATIONS-TH.md) ตรวจซอฟต์แวร์ด้วย `npm run verify`; จัดชุด source + static site + CSV คิวสำรวจด้วย `npm run handoff` ผลอยู่ใน `work/` และไม่เผยแพร่อัตโนมัติ การเผยแพร่ Pages รอ full CI ของ commit เดียวกันก่อน deploy
+เริ่มจาก [คู่มือรับช่วงภาษาไทย](docs/HANDOVER-TH.md) ซึ่งมีรายการงานที่ควรทำต่อ แล้วดู [กฎดีไซน์](docs/DESIGN-TH.md), [คู่มือดูแล/กู้คืน](docs/OPERATIONS-TH.md) และ [สารบัญเอกสาร](docs/README.md) ตรวจซอฟต์แวร์ด้วย `npm run verify`; จัดชุด source + static site + CSV คิวสำรวจด้วย `npm run handoff` ผลอยู่ใน `work/` และไม่เผยแพร่อัตโนมัติ การเผยแพร่ Pages รอ full CI ของ commit เดียวกันก่อน deploy
 
 ## Development
 
@@ -113,9 +114,9 @@ The build stages allowlisted static assets in `.site/`; no node_modules, credent
 OPENMAP_CHROMIUM=/usr/bin/chromium npx playwright test --project=desktop --project=mobile
 ```
 
-Final v0.5 candidate CI passes **108/108 browser checks**, including real WebGL2 in all four projects, **55 Node tests and 4 Python image-tool tests**. Chromium sandboxing is enabled; CI uses Ubuntu 22.04 because the downloaded browser sandbox is blocked by the Ubuntu 24.04 AppArmor host policy. On a compatible Linux host, the CI rendering setup is reproducible with `CI=1 LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=1 xvfb-run --auto-servernum npm run test:e2e` after installing browser dependencies. This does not substitute for physical-device tests.
+Read the current test counts from the CI run of the commit you are reviewing; the browser matrix covers Chromium desktop/mobile, Firefox and WebKit with real WebGL2. Chromium sandboxing is enabled; CI uses Ubuntu 22.04 because the downloaded browser sandbox is blocked by the Ubuntu 24.04 AppArmor host policy. On a compatible Linux host, the CI rendering setup is reproducible with `CI=1 LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=1 xvfb-run --auto-servernum npm run test:e2e` after installing browser dependencies. This does not substitute for physical-device tests.
 
-[Actual browser results and screenshots](docs/TEST-RESULTS.md) distinguish fixture checks, live providers and unavailable physical devices/other engines. [Complete engineering handoff](docs/COMPLETE-IMPLEMENTATION-HANDOFF.md) identifies every phase and blocker.
+[Historical v0.4 browser results](docs/TEST-RESULTS.md) distinguish fixture checks, live providers and unavailable physical devices/other engines. [Complete engineering handoff](docs/COMPLETE-IMPLEMENTATION-HANDOFF.md) identifies every phase and blocker.
 
 ## Data and maintenance
 
