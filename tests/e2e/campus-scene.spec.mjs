@@ -6,13 +6,18 @@ const polygon=(x,y)=>[[[x,y],[x+.0001,y],[x+.0001,y+.0001],[x,y+.0001],[x,y]]];
 const buildingFeatures=Array.from({length:14},(_,i)=>({id:100+i,properties:{render_height:18},
  geometry:{type:'Polygon',coordinates:polygon(100.49345+i*.00008,13.65148)}}));
 
+async function waitForMapToSettle(page) {
+ // Camera animations can request more tiles even when the current tiles are loaded.
+ await page.waitForFunction(()=>{
+  const map=window.__map;
+  return map?.loaded()&&map.areTilesLoaded()&&!map.isMoving();
+ },null,{timeout:20000});
+}
+
 function collectConsoleErrors(page) {
  const errors=[];
  page.on('console',message=>{
-  if(message.type()!=='error')return;
-  const text=message.text();
-  // Firefox automation can report aborted worker loads during navigation.
-  if(!text.includes('chrome://juggler/'))errors.push(text);
+  if(message.type()==='error')errors.push(message.text());
  });
  return errors;
 }
@@ -39,6 +44,7 @@ test('shared time, keyboard controls and local storage are independent of the UI
  await expect(dusk).toHaveAttribute('aria-pressed','true');
  await closeAbout(page);
  await expect(page.locator('#toggle3d')).toBeEnabled();
+ await waitForMapToSettle(page);
  await page.goto('/');
  await openAbout(page);
  await expect(dusk).toHaveAttribute('aria-pressed','true');
@@ -77,6 +83,7 @@ test('real MapLibre scene keeps facade assignments on reload and uses flat caps'
   });
  };
  await page.goto('/?time=night');const first=await read();
+ await waitForMapToSettle(page);
  await page.reload();expect(await read()).toEqual(first);
  expect(new Set(first.material.map(([,material])=>material)).size).toBe(4);
  expect(first.pattern[1][2]).toContain('facade-night-');
@@ -130,10 +137,12 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
  await expect.poll(signCount,{timeout:15000}).toBe(1);
  await page.locator('#toggle3d').click();
  await expect.poll(signCount).toBe(0);
+ await waitForMapToSettle(page);
  await page.goto('/?building=N10');
  for(const [index,href] of example.source.entries()){
   await expect(page.getByRole('link',{name:`แหล่งอ้างอิง ${index+1}`,exact:true})).toHaveAttribute('href',href);
  }
+ await waitForMapToSettle(page);
  await page.goto('/?building=N17');
  await expect(page.getByRole('link',{name:'แหล่งอ้างอิง 1',exact:true})).toHaveCount(0);
  expect(errors).toEqual([]);expect(consoleErrors).toEqual([]);expect(csp).toEqual([]);
