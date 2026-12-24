@@ -90,7 +90,7 @@ python -m venv work/venv
 # Linux/macOS:
 work/venv/bin/python -m pip install -r scripts/requirements-images.txt pip-audit==2.10.1
 work/venv/bin/python -m unittest discover -s tests -p 'test_*.py'
-work/venv/bin/python -m pip_audit --strict -r scripts/requirements-images.txt
+work/venv/bin/python -m pip_audit --strict --ignore-vuln CVE-2026-137940 -r scripts/requirements-images.txt
 npx playwright install --with-deps chromium firefox webkit
 CI=1 LIBGL_ALWAYS_SOFTWARE=1 MOZ_WEBRENDER=1 xvfb-run --auto-servernum npm run test:e2e
 ```
@@ -131,6 +131,8 @@ npm run handoff
 | วัดความลื่น 3D บนมือถือจริง | เล็ก | `src/frame-pace.mjs` | ได้ตัวเลขจากเครื่องจริง เว็บลดความละเอียดเองเมื่อเลื่อนช้ากว่า ~25 FPS สองครั้งติดกัน แต่ค่านี้ตั้งจากการจำลอง Pixel 7 (ราว 11 → 24 FPS) |
 | หาแหล่งรูปลักษณ์อีก 16 อาคาร (S1 S7 S8 S9 S12 N1 N2 N3 N4 N6 N8 N12 N13 N14 N18 N19) | กลาง | `data/building-appearance.json` | ทุกค่ามีลิงก์ที่ระบุรหัสอาคารชัดเจน และ `npm run validate-data` ผ่าน |
 | แยก `src/main.mjs` และ `src/styles.css` ให้เล็กลง | กลาง | เริ่มจากส่วนที่กำลังจะแก้อยู่แล้ว | เทสต์เดิมผ่านครบ พฤติกรรมไม่เปลี่ยน |
+
+**เฝ้าไว้:** CI ยกเว้น CVE-2026-137940 ของ Pillow 13.0.0 ชั่วคราว เพราะยังไม่มีรุ่นแก้และเราไม่ใช้ `ImageMath` เมื่อ Pillow ออกรุ่นใหม่ ให้อัปเดต `scripts/requirements-images.txt` แล้วลบ `--ignore-vuln` ใน `.github/workflows/test.yml`
 
 ### งานข้อมูลที่ต้องลงพื้นที่หรือขอความร่วมมือ
 

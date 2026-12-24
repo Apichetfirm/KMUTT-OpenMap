@@ -33,8 +33,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
+      # Temporary owner-approved exception (2026-12-25): no fixed Pillow release exists and ImageMath is unused here.
+      # tests/test_images.py enforces that. Remove the flag when Pillow ships a fix.
       - name: Audit offline image dependency
-        run: python -m pip install -r scripts/requirements-images.txt pip-audit==2.10.1 && python -m pip_audit --strict -r scripts/requirements-images.txt
+        run: python -m pip install -r scripts/requirements-images.txt pip-audit==2.10.1 && python -m pip_audit --strict --ignore-vuln CVE-2026-137940 -r scripts/requirements-images.txt
       - name: Offline image tools
         run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Install browser engines
