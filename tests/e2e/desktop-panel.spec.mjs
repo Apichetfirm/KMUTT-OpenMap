@@ -46,8 +46,9 @@ test('desktop uses five directory sections and centers a selected pin between th
   const sample=await camera();
   expect(sample.x).toBeCloseTo(sample.midpoint,0);
   expect(sample.image).toBe('pin-selected');
+  // One frame of this 3360-pixel-wide canvas takes about 3 seconds on software rendering.
   await page.setViewportSize({width:1280,height:800});
-  await expect.poll(async()=>{const {x,midpoint}=await camera();return Math.abs(x-midpoint);}).toBeLessThan(1);
+  await expect.poll(async()=>{const {x,midpoint}=await camera();return Math.abs(x-midpoint);},{timeout:20000}).toBeLessThan(1);
   await page.locator('#close-detail').click();
   await expect(page.locator('.place[aria-current=true]')).toHaveCount(0);
   await expect.poll(padding).toMatchObject({left:400,right:76});

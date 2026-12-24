@@ -144,7 +144,8 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
  }
  // The accent shape replaces the ordinary walls and roof of the selected building.
  await expect.poll(()=>page.evaluate(async()=>{
-  const map=window.__map,parts=(await map.getSource('campus-building-parts').getData()).features;
+  const map=window.__map,parts=(await map?.getSource('campus-building-parts')?.getData())?.features;
+  if(!parts||!map.getLayer('campus-selected-3d')||!map.getLayer('campus-roofs'))return null;
   const drawn=layer=>map.queryRenderedFeatures({layers:[layer]});
   return {loaded:parts.some(part=>part.properties.appearanceId==='N10'),accent:drawn('campus-selected-3d').length>0,
    roofs:drawn('campus-roofs').filter(part=>part.properties.appearanceId==='N10').length};
