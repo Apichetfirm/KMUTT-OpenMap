@@ -15,6 +15,10 @@ class ImageTools(unittest.TestCase):
      for line in launchers:self.assertIn('--bind 127.0.0.1',line)
     finally:
      process.terminate();process.wait(timeout=5);pool.shutdown(wait=True)
+ def test_imagemath_stays_unused_while_its_advisory_is_ignored(self):
+  # CI ignores CVE-2026-137940 only because no project tool calls the affected module.
+  for script in (ROOT/'scripts').glob('*.py'):
+   self.assertNotIn('ImageMath',script.read_text(encoding='utf-8'),script.name)
  def test_optimized_derivatives_and_private_pixel_features(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=pathlib.Path(tmp);image=Image.new('RGB',(1200,900),'#8db5bd');exif=Image.Exif();exif[271]='Synthetic fixture metadata';source=root/'source.jpg';image.save(source,exif=exif)

@@ -1,0 +1,309 @@
+[
+  {
+    "id": "S2",
+    "floors": 14,
+    "estimated_height_m": 50.4,
+    "height_source": "photo_estimate",
+    "distinctive_features": [
+      "ทางเชื่อมกับอาคารสัมมนา"
+    ],
+    "source": [
+      "https://bpuu.kmutt.ac.th/car-parking-s2/"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "S3",
+    "floors": 14,
+    "estimated_height_m": 50.4,
+    "height_source": "photo_estimate",
+    "facade": "#e9e8e1",
+    "sign_text": "Innovative learning institute",
+    "source": [
+      "https://council.kmutt.ac.th/wp-content/uploads/2025/11/report-95-1.pdf#page=6",
+      "https://www.uni-bremen.de/fileadmin/user_upload/sites/international/Studieren_im_Ausland/Berichte_Fotos_Asien/Thailand_KMUTT_SS24_Digitale_Medien_BA_2.pdf#page=14"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "S4",
+    "facade": "#e8e5df",
+    "accent": "#9b4644",
+    "distinctive_features": [
+      "ผนังสองโทนสีแดงและขาว",
+      "ระเบียงปลูกต้นไม้"
+    ],
+    "source": [
+      "https://commons.wikimedia.org/wiki/File:KMUTT_Witsawawatthana_Building_20220927.jpg",
+      "https://commons.wikimedia.org/wiki/File:KMUTT_Bangmod_3.jpg",
+      "https://www.kmutt.ac.th/wp-content/uploads/2025/04/%E0%B8%AA%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8-%E0%B8%9B%E0%B8%B5-2567-NEW-1.pdf#page=77"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "S5",
+    "floors": 10,
+    "estimated_height_m": 36,
+    "height_source": "photo_estimate",
+    "distinctive_features": [
+      "หลังคาทรงแบน"
+    ],
+    "source": [
+      "https://residencehall.kmutt.ac.th/%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7%E0%B8%81%E0%B8%B1%E0%B8%9A%E0%B9%80%E0%B8%A3%E0%B8%B2/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%95%E0%B8%B4%E0%B8%AB%E0%B8%AD%E0%B8%9E%E0%B8%B1%E0%B8%81/",
+      "https://www.openstreetmap.org/way/420045662"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "S6",
+    "floors": 11,
+    "estimated_height_m": 39.6,
+    "height_source": "photo_estimate",
+    "source": [
+      "https://residencehall.kmutt.ac.th/%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7%E0%B8%81%E0%B8%B1%E0%B8%9A%E0%B9%80%E0%B8%A3%E0%B8%B2/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%A7%E0%B8%B1%E0%B8%95%E0%B8%B4%E0%B8%AB%E0%B8%AD%E0%B8%9E%E0%B8%B1%E0%B8%81/",
+      "https://www.openstreetmap.org/way/420051710",
+      "https://www.kmutt.ac.th/wp-content/uploads/2025/04/%E0%B8%AA%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8-%E0%B8%9B%E0%B8%B5-2567-NEW-1.pdf#page=77"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "S10",
+    "roof": "#f0eee8",
+    "accent": "#d58143",
+    "sign_text": "GREEN SOCIETY",
+    "distinctive_features": [
+      "หลังคาโค้ง",
+      "แถบสีส้ม"
+    ],
+    "source": [
+      "https://www.kmutt.ac.th/wp-content/uploads/pdf/magazine/Inside-KMUTT_%20issue4.pdf#page=27",
+      "https://sustainable.kmutt.ac.th/green-infrastructure/kmutt-bangmod/"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "S11",
+    "facade": "#eeece5",
+    "sign_text": "S11",
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/S11.html",
+      "https://www.kmutt.ac.th/wp-content/uploads/2025/04/%E0%B8%AA%E0%B8%B2%E0%B8%A3%E0%B8%AA%E0%B8%99%E0%B9%80%E0%B8%97%E0%B8%A8-%E0%B8%9B%E0%B8%B5-2567-NEW-1.pdf#page=77"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "S13",
+    "facade": "#eeeae3",
+    "sign_text": "S13",
+    "distinctive_features": [
+      "บันไดภายนอก",
+      "ทางเดินเชื่อมมีหลังคา"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/S13.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "S14",
+    "distinctive_features": [
+      "หลังคาโค้งขนาดใหญ่",
+      "ช่องหน้าต่างเรียงต่อเนื่องที่ผนังช่วงล่าง"
+    ],
+    "source": [
+      "https://www.kmutt.ac.th/procurement/wp-content/uploads/sites/7/2023/05/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%81%E0%B8%B2%E0%B8%A8%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%81%E0%B8%A7%E0%B8%94%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2-%E0%B9%80%E0%B8%8A%E0%B8%B4%E0%B8%8D%E0%B8%8A%E0%B8%A7%E0%B8%99%E0%B8%AD.%E0%B8%A5%E0%B8%87%E0%B8%99%E0%B8%B2%E0%B8%A1%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-%E0%B8%9E%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B8%82%E0%B8%B2%E0%B8%A2.pdf#page=10"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "S15",
+    "accent": "#d9a833",
+    "sign_text": "Department of Chemical Engineering",
+    "distinctive_features": [
+      "ผนังทางเข้าระแนงลายไม้และแผงกระจก",
+      "เสาสีเหลืองหน้าอาคาร"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/S15.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "N5",
+    "facade": "#efeee9",
+    "sign_text": "N5",
+    "distinctive_features": [
+      "ทางเดินเปิด",
+      "กันสาดทางเข้า"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/N5.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "N7",
+    "facade": "#edeae6",
+    "sign_text": "N7",
+    "distinctive_features": [
+      "บันไดภายนอกสลับทิศ",
+      "แนวระเบียงเปิด"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/N7.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "N9",
+    "floors": 8,
+    "estimated_height_m": 28.8,
+    "height_source": "photo_estimate",
+    "facade": "#e8e8e0",
+    "accent": "#ad4743",
+    "sign_text": "FIBO",
+    "distinctive_features": [
+      "ผนังกระจกโค้ง",
+      "เสาสีแดงหน้าทางเข้า"
+    ],
+    "source": [
+      "https://fibo.kmutt.ac.th/about/new-building/",
+      "https://bgm.kmutt.ac.th/MapNavi/N9.html",
+      "https://commons.wikimedia.org/wiki/File:Fibo_-.jpg"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "N10",
+    "floors": 6,
+    "estimated_height_m": 21.6,
+    "height_source": "photo_estimate",
+    "facade_material": "glass",
+    "sign_text": "LIBRARY",
+    "distinctive_features": [
+      "ผนังกระจกเต็มความสูง",
+      "รหัส N10 สีแดงด้านบน"
+    ],
+    "source": [
+      "https://www.lib.kmutt.ac.th/directory-map/",
+      "https://commons.wikimedia.org/wiki/File:KMUTT_Bangmod_5.jpg",
+      "https://www.dek-d.com/board/tcas/2535389/"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "N11",
+    "facade": "#eeece7",
+    "sign_text": "N11",
+    "distinctive_features": [
+      "กันสาดโลหะหน้าทางเข้า",
+      "เสากลมรับกันสาด"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/N11.html",
+      "https://www.sit.kmutt.ac.th/wp-content/uploads/2025/02/SIT_Annual-report-2024_14-02-2568_compressed.pdf#page=6"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "N15",
+    "facade": "#eceae5",
+    "sign_text": "SCHOOL OF LIBERAL ARTS",
+    "distinctive_features": [
+      "ระเบียงแนวนอน",
+      "เสากลมรับกันสาดหน้าทางเข้า"
+    ],
+    "source": [
+      "https://bgm.kmutt.ac.th/MapNavi/N15.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "photo_estimate"
+  },
+  {
+    "id": "N16",
+    "floors": 15,
+    "estimated_height_m": 54,
+    "height_source": "photo_estimate",
+    "facade": "#eeece7",
+    "accent": "#c36042",
+    "sign_text": "LX",
+    "distinctive_features": [
+      "ระเบียงโค้งสีขาว",
+      "เสากลมสีส้มแดง",
+      "ผนังกระจกบริเวณชั้นล่าง"
+    ],
+    "source": [
+      "https://www.lib.kmutt.ac.th/lx-building/",
+      "https://www.kmutt.ac.th/wp-content/uploads/pdf/magazine/Inside-KMUTT_%20issue4.pdf#page=28",
+      "https://commons.wikimedia.org/wiki/File:KMUTT_Bangmod_6.jpg"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "high",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "N17",
+    "floors": 6,
+    "estimated_height_m": 21.6,
+    "height_source": "photo_estimate",
+    "distinctive_features": [
+      "ดาดฟ้าราบ"
+    ],
+    "source": [
+      "https://www.openstreetmap.org/way/420534143",
+      "https://www.kmutt.ac.th/procurement/wp-content/uploads/sites/7/2023/05/%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%81%E0%B8%B2%E0%B8%A8%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%81%E0%B8%A7%E0%B8%94%E0%B8%A3%E0%B8%B2%E0%B8%84%E0%B8%B2-%E0%B9%80%E0%B8%8A%E0%B8%B4%E0%B8%8D%E0%B8%8A%E0%B8%A7%E0%B8%99%E0%B8%AD.%E0%B8%A5%E0%B8%87%E0%B8%99%E0%B8%B2%E0%B8%A1%E0%B9%81%E0%B8%A5%E0%B9%89%E0%B8%A7-%E0%B8%9E%E0%B8%A3%E0%B9%89%E0%B8%AD%E0%B8%A1%E0%B8%82%E0%B8%B2%E0%B8%A2.pdf#page=11"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "stated_in_source"
+  },
+  {
+    "id": "N20",
+    "floors": 5,
+    "estimated_height_m": 18,
+    "height_source": "photo_estimate",
+    "facade_material": "concrete",
+    "distinctive_features": [
+      "กันสาดทรงเหลี่ยมเหนือหน้าต่าง",
+      "บันไดกว้างด้านหน้า"
+    ],
+    "source": [
+      "https://www.openstreetmap.org/way/436983061",
+      "https://bgm.kmutt.ac.th/MapNavi/N20.html"
+    ],
+    "checked_on": "2026-12-14",
+    "confidence": "medium",
+    "method": "stated_in_source"
+  }
+]

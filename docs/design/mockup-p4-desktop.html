@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KMUTT OpenMap · Mockup P4 (เดสก์ท็อป)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --canvas:#f4f1ea; --surface:#fffefa; --surface-soft:#f3efe7; --ink:#282b29; --muted:#62645e; --line:#ded8cd;
+  --accent:#b94712; --accent-soft:#faeadc; --focus:#a93d0b;
+  --q-osm:#2d5f7a; --q-osm-bg:#e2edf3; --q-approx:#70501c; --q-approx-bg:#fff1d6; --q-none:#5b5d58; --q-none-bg:#ecebe6;
+  --poi:#3b4744; --pin-line:#8f8676;
+  --m-ground:#e9e4d8; --m-campus:#f4f1ea; --m-green:#dde5cf; --m-road:#fffdf8; --m-top:#ead6b4; --m-side:#c8a578;
+  --shadow:0 12px 40px #34433b1f,0 2px 8px #34433b0d; --shadow-float:0 6px 20px #34433b24,0 1px 3px #34433b14;
+  font-family:Inter,"Noto Sans Thai",ui-sans-serif,system-ui,sans-serif; color:var(--ink); background:var(--m-ground);
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%;overflow:hidden} button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#map{position:fixed;inset:0;width:100%;height:100%}
+.tagbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:var(--q-approx-bg);color:var(--q-approx);font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px;display:flex;gap:10px;align-items:center}
+.tagbar button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;font-size:12px}
+
+/* ---------- Left panel ---------- */
+.panel{position:fixed;left:16px;top:16px;bottom:16px;width:368px;z-index:10;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.p-head{padding:16px 16px 0;flex:none}
+.brand-row{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
+.brand-row b{font-size:16px;font-weight:700;flex:1}
+.brand-row b span{color:var(--accent)}
+.about-btn{height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.search{display:flex;align-items:center;gap:10px;height:48px;border:1.5px solid var(--line);border-radius:14px;padding:0 12px 0 14px;background:var(--surface)}
+.search:focus-within{border-color:var(--ink)}
+.search input{flex:1;border:0;outline:0;background:none;font:inherit;font-size:15px;min-width:0}
+kbd{font:600 11px Inter,sans-serif;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 2px}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.list-head{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 6px;border-bottom:1px solid var(--line);flex:none}
+.list-head b{font-size:13px}
+.list-head button{border:0;background:none;padding:0;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.list{flex:1;overflow:auto;list-style:none;margin:0;padding:0 8px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
+.row:hover{background:var(--surface-soft)}
+.row[aria-current=true]{background:var(--accent-soft)}
+.code{flex:none;width:40px;height:40px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--line);display:grid;place-items:center;font:700 13px Inter,sans-serif;color:var(--accent)}
+.row[aria-current=true] .code{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.q.icon{width:26px;height:26px;padding:0;justify-content:center;flex:none}
+.q-osm{background:var(--q-osm-bg);color:var(--q-osm)} .q-approx{background:var(--q-approx-bg);color:var(--q-approx)} .q-none{background:var(--q-none-bg);color:var(--q-none)}
+.q.lg{height:30px;font-size:13px;padding:0 12px 0 10px}
+.p-foot{flex:none;border-top:1px solid var(--line);padding:10px 16px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.p-foot button{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:12px}
+
+/* ---------- Right card ---------- */
+.card{position:fixed;right:76px;top:16px;width:380px;max-height:calc(100% - 32px);z-index:10;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:auto;padding:18px;transform:translateX(24px);opacity:0;pointer-events:none;transition:.25s}
+.card.open{transform:none;opacity:1;pointer-events:auto}
+.c-top{display:flex;gap:12px;align-items:flex-start}
+.c-top .code{width:48px;height:48px;font-size:15px;background:var(--accent);color:#fff;border-color:var(--accent)}
+.c-top h2{margin:0;font-size:18px;line-height:1.35}
+.c-top p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.c-top > div:not(.code){flex:1;min-width:0}
+.x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:18px}
+.meta{display:flex;align-items:center;gap:8px;margin:12px 0 14px}
+.meta button{border:0;background:none;padding:0;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+.acts{display:flex;gap:8px}
+.primary{flex:1;min-height:46px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.primary.alt{background:var(--ink)}
+.secondary{min-height:46px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
+.sec h3{font-size:12px;color:var(--muted);margin:20px 0 8px;font-weight:600}
+.kv{margin:0;border:1px solid var(--line);border-radius:12px}
+.kv div{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;font-size:13px;border-top:1px solid var(--line)} .kv div:first-child{border-top:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;text-align:right;font-weight:500}
+.miss{display:flex;flex-wrap:wrap;gap:6px}.miss span{font-size:12px;padding:3px 9px;border-radius:99px;border:1px dashed #c9c1b2;color:var(--muted)}
+
+/* ---------- Map controls ---------- */
+.fabs{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:11}
+.grp{display:flex;flex-direction:column;background:var(--surface);border-radius:12px;box-shadow:var(--shadow-float);overflow:hidden}
+.grp button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer;font-weight:700;font-size:13px}
+.grp button+button{border-top:1px solid var(--line)}
+.grp button.on{background:var(--ink);color:#fff}
+.attrib{position:fixed;right:16px;bottom:12px;z-index:9;font-size:11px;color:var(--muted);background:#fffefacc;padding:3px 8px;border-radius:6px}
+
+/* ---------- About dialog ---------- */
+.scrim{position:fixed;inset:0;z-index:20;background:#1b1d1c59;opacity:0;pointer-events:none;transition:.2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.about{position:fixed;left:16px;top:16px;bottom:16px;width:420px;z-index:21;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:auto;padding:20px;transform:translateX(-24px);opacity:0;pointer-events:none;transition:.25s}
+.about.open{transform:none;opacity:1;pointer-events:auto}
+.about h2{margin:0 0 4px;font-size:18px}
+.about > p{margin:0 0 4px;font-size:13px;color:var(--muted);line-height:1.6}
+.about h3{font-size:12px;color:var(--muted);margin:22px 0 8px;font-weight:600}
+.menu{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.menu li+li{border-top:1px solid var(--line)}
+.menu .it{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:0 14px;font-size:14px;width:100%;border:0;background:var(--surface);text-align:left;cursor:pointer}
+.menu .it small{color:var(--muted);font-size:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.seg button{border:0;background:none;padding:6px 12px;font-size:12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.credit{margin-top:22px;font-size:12px;color:var(--muted);line-height:1.6}
+
+/* ---------- Notes drawer ---------- */
+.notes{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 820px));min-width:320px;max-height:46%;overflow:auto;z-index:25;background:var(--ink);color:#f4f1ea;border-radius:16px;padding:14px 18px;font-size:13px;line-height:1.6;box-shadow:var(--shadow)}
+.notes.hide{display:none}
+.notes h4{margin:0 0 6px;font-size:13px}
+.notes ol{margin:0;padding-left:18px}
+.notes b{color:#ffcf9f}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<svg id="map" aria-label="แผนที่จำลอง"></svg>
+<div class="tagbar">Mockup P4 · ดีไซน์ ไม่ใช่เว็บจริง <button id="toggle-notes">บันทึกดีไซน์</button></div>
+
+<aside class="panel" aria-label="ค้นหาอาคาร">
+  <div class="p-head">
+    <div class="brand-row">
+      <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></div>
+      <b>KMUTT <span>OpenMap</span></b>
+      <button class="about-btn" id="about-open" aria-haspopup="dialog"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>เกี่ยวกับ</button>
+    </div>
+    <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="ค้นหาอาคาร คณะ หรือรหัส เช่น N9" aria-label="ค้นหาอาคาร" /><kbd>/</kbd></label>
+    <div class="chips" role="group" aria-label="ตัวกรอง">
+      <button class="chip" data-f="all" aria-pressed="true">ทั้งหมด</button>
+      <button class="chip" data-f="N" aria-pressed="false">ฝั่งเหนือ</button>
+      <button class="chip" data-f="S" aria-pressed="false">ฝั่งใต้</button>
+      <button class="chip" data-f="loc" aria-pressed="false">มีตำแหน่ง</button>
+      <button class="chip" id="svc" aria-pressed="false">ร้าน / บริการ</button>
+    </div>
+  </div>
+  <div class="list-head"><b id="count"></b><button id="legend-link">สัญลักษณ์หมายถึงอะไร</button></div>
+  <ul class="list" id="list"></ul>
+  <div class="p-foot"><span>แผนที่ชุมชนโดยนักศึกษา · ไม่ใช่ข้อมูลทางการ</span><button id="about-open2">ที่มาข้อมูล</button></div>
+</aside>
+
+<article class="card" id="card" aria-labelledby="c-name">
+  <div class="c-top"><div class="code" id="c-code"></div><div><h2 id="c-name"></h2><p id="c-en"></p></div><button class="x" id="c-x" aria-label="ปิด">×</button></div>
+  <div class="meta"><span id="c-q"></span><button>หมายความว่าอะไร</button></div>
+  <div class="acts" id="c-acts"></div>
+  <div class="sec"><h3>ตำแหน่ง</h3><dl class="kv" id="c-loc"></dl></div>
+  <div class="sec"><h3>ข้อมูลที่ยังไม่มี</h3><div class="miss"><span>จำนวนชั้น</span><span>ความสูง</span><span>หน่วยงานในอาคาร</span><span>ทางเข้า</span><span>รูปภาพ</span></div><button class="secondary" style="width:100%;margin-top:10px">ช่วยเติมข้อมูลอาคารนี้</button></div>
+  <div class="sec"><h3>เพิ่มเติม</h3><ul class="menu"><li><button class="it">ดู Street View ใกล้จุดนี้ <small>Google ↗</small></button></li><li><button class="it">คัดลอกลิงก์อาคาร</button></li><li><button class="it">แจ้งข้อมูลผิด</button></li></ul></div>
+</article>
+
+<div class="fabs">
+  <div class="grp"><button aria-label="ซูมเข้า">＋</button><button aria-label="ซูมออก">－</button></div>
+  <div class="grp"><button class="on" id="b3d">3D</button><button aria-label="ทิศเหนือ"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 16 13H8z" fill="#b94712"/><path d="M12 21 8 13h8z" fill="#9a9a92"/></svg></button><button aria-label="ตำแหน่งของฉัน"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7.5"/></svg></button><button aria-label="คำอธิบายสัญลักษณ์"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="5" height="4" rx="1"/><path d="M12 7h8"/><circle cx="6.5" cy="16" r="2.5"/><path d="M12 16h8"/></svg></button></div>
+</div>
+<div class="attrib">© OpenStreetMap contributors · OpenFreeMap</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="ab-h">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 id="ab-h">เกี่ยวกับ KMUTT OpenMap</h2></div><button class="x" id="about-x" aria-label="ปิด">×</button></div>
+  <p>แผนที่ 3D ของวิทยาเขตบางมด ทำโดยนักศึกษาเป็นโครงการชุมชน <b>ไม่ใช่บริการทางการของ มจธ.</b> ตำแหน่งบางส่วนเป็นค่าประมาณ ตรวจสอบหน้างานก่อนเดินทางเสมอ</p>
+  <h3>ความครบของข้อมูล</h3>
+  <div class="stats"><div class="stat"><b>20</b><span>มีตำแหน่ง / 35</span></div><div class="stat"><b>0</b><span>สำรวจหน้างานแล้ว</span></div><div class="stat"><b>73</b><span>ร้าน / บริการ</span></div></div>
+  <h3>การแสดงผล</h3>
+  <ul class="menu">
+    <li><div class="it">ธีม <div class="seg"><button aria-pressed="true">อัตโนมัติ</button><button aria-pressed="false">สว่าง</button><button aria-pressed="false">มืด</button></div></div></li>
+    <li><div class="it">ความสูงอาคาร 3D <div class="seg"><button aria-pressed="true">จำกัดค่าผิดปกติ</button><button aria-pressed="false">ตาม OSM</button></div></div></li>
+  </ul>
+  <h3>ช่วยกันเติมข้อมูล</h3>
+  <ul class="menu">
+    <li><button class="it">เสนอข้อมูล / แจ้งแก้ไข <small>เปิดฟอร์ม</small></button></li>
+    <li><button class="it">ส่งออกข้อเสนอในเครื่องนี้ <small>0 รายการ</small></button></li>
+    <li><button class="it">อาคารที่ยังรอตรวจสอบ <small>15 อาคาร</small></button></li>
+  </ul>
+  <h3>ข้อมูลและโค้ด</h3>
+  <ul class="menu">
+    <li><button class="it">หลักฐานและข้อจำกัดของข้อมูล <small>DATA-STATUS ↗</small></button></li>
+    <li><button class="it">ข้อมูลแผนที่ · Data &amp; GIS <small>ดาวน์โหลด GeoJSON</small></button></li>
+    <li><button class="it">ซอร์สโค้ด <small>GitHub ↗</small></button></li>
+  </ul>
+  <p class="credit">Initiated by Firm Impulse · FIBO FRAB11<br/>แผนที่ © OpenStreetMap contributors (ODbL) · ไทล์ OpenFreeMap / OpenMapTiles</p>
+</section>
+
+<section class="notes" id="notes">
+  <h4>P4 · เดสก์ท็อป (≥ 960px): แผงซ้ายเหลือแค่ "หาอาคาร"</h4>
+  <ol>
+    <li><b>ตัดออกจากแผงซ้าย:</b> eyebrow EXPLORE BANGMOD, หัวข้อใหญ่, ประโยคแนะนำ, คำใบ้ Enter/↓, details บริการ, Data &amp; GIS, ความสูง 3D, quality panel, ปุ่มเสนอข้อมูล/ส่งออก, footer 3 บรรทัด</li>
+    <li><b>ย้ายไปแผง "เกี่ยวกับ":</b> ทุกอย่างข้างบน + ธีม + GitHub จัดเป็น 4 กลุ่ม (ความครบของข้อมูล · การแสดงผล · ช่วยเติมข้อมูล · ข้อมูลและโค้ด)</li>
+    <li><b>ลบ top bar ขวาบน</b> ("โครงการนักศึกษา…" + GitHub) คำชี้แจงเหลือบรรทัดเดียวท้ายแผงซ้าย ตรงไปตรงมา ไม่ซ้ำ</li>
+    <li><b>แผงซ้ายมี 4 ส่วน:</b> แบรนด์ + ปุ่มเกี่ยวกับ · ค้นหา (กด / เพื่อโฟกัส) · ชิปตัวกรอง (ชุดเดียวกับมือถือ) · รายการ ที่ได้พื้นที่เกือบทั้งแผง</li>
+    <li><b>การ์ดอาคารลอยขวา</b> (P2) แถวที่เลือกในรายการเป็นสีอ่อน accent ตรงกับป้ายบนแผนที่</li>
+    <li><b>ปุ่มแผนที่ขวาบน</b> 2 กลุ่ม: ซูม (เดสก์ท็อปมีเมาส์) · 3D/ทิศเหนือ/ตำแหน่ง/สัญลักษณ์</li>
+    <li><b>670–959px (แท็บเล็ต):</b> ใช้แผงซ้ายกว้าง 340px และการ์ดแทนที่รายการในแผงเดียวกัน (ไม่มีแผงขวา)</li>
+  </ol>
+</section>
+
+<script>
+const RAW=`N2|อาคารสำนักงานอธิการบดี|Office of The President Building|approx|100.49514,13.65183
+N3|อาคารภาควิชาเคมี|Department of Chemistry Building|approx|100.49489,13.65246
+N5|อาคารศูนย์เครื่องมือวิทยาศาสตร์ฯ|Scientific Instrument Center|approx|100.49458,13.65314
+N9|อาคารสถาบันวิทยาการหุ่นยนต์ภาคสนาม|Institute of Field Robotics Building|approx|100.49433,13.65439
+N10|อาคารสำนักหอสมุด|KMUTT Library Building|osm|100.49389,13.65278
+N11|อาคารคณะเทคโนโลยีสารสนเทศ|School of Information Technology Building|approx|100.49373,13.65256
+N15|อาคารเรียนและปฏิบัติทางศิลปศาสตร์|School of Liberal Arts Building|approx|100.49338,13.65207
+N16|อาคารการเรียนรู้พหุวิทยาการ|Learning Exchange Building|approx|100.49406,13.65214
+N17|อาคารเรียนรวม 2|Classroom Building 2|osm|100.49393,13.65147
+N20|อาคารเรียนรวม 1|Classroom Building 1|osm|100.49334,13.65152
+S1|อาคารวิศวกรรมเครื่องกล 4|Mechanical Engineering Building 4|none|
+S2|อาคารจอดรถ|Car Parking Building|none|
+S3|อาคารสถาบันนวัตกรรมการเรียนรู้ฯ|Innovation Learning Institute|approx|100.49518,13.64996
+S4|อาคารวิศววัฒนะ|Wissawa Wattana Engineering Building|approx|100.49421,13.65006
+S5|บ้านธรรมรักษา 2|Dhammaraksa Residence Hall 2|approx|100.49453,13.64943
+S7|อาคารพัฒนาเด็กเล็ก มจธ.|KMUTT Child Development Building|approx|100.49428,13.64916
+S9|อาคารเรียนและปฏิบัติการคณะพลังงานฯ|School of Energy Environment and Materials|approx|100.49356,13.64905
+S11|อาคารเรียนรวม 5|Classroom Building 5|approx|100.49340,13.64972
+S12|อาคารเรียนรวม 4|Classroom Building 4|approx|100.49273,13.64949
+S13|อาคารเรียนรวม 3|Classroom Building 3|approx|100.49190,13.65002
+S15|อาคารภาควิชาวิศวกรรมเคมี|Department of Chemical Engineering Building|approx|100.49333,13.65030`;
+const B=RAW.split("\n").map(l=>{const[id,th,en,q,c]=l.split("|");const o={id,th,en,q,zone:id[0]};if(c){[o.lng,o.lat]=c.split(",").map(Number)}return o});
+const POI=[[100.49563,13.65036,"park"],[100.49542,13.65182,"transit"],[100.4951,13.65341,"info"],[100.49477,13.64881,"shop"],[100.49183,13.64946,"transit"],[100.49561,13.65055,"food"],[100.49175,13.65103,"food"],[100.49351,13.65084,"park"],[100.49484,13.64974,"park"],[100.49367,13.64922,"park"],[100.49432,13.64942,"food"],[100.4946,13.65292,"park"],[100.49545,13.65254,"park"],[100.49308,13.65191,"food"],[100.4937,13.65029,"shop"],[100.49262,13.65183,"info"]];
+const QI={osm:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>',approx:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.4 3"><circle cx="12" cy="12" r="8"/></svg>',none:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>'};
+const QL={osm:"จาก OSM",approx:"โดยประมาณ",none:"ไม่มีตำแหน่ง"};
+let S={f:"all",q:"",sel:null,svc:false};
+const NS="http://www.w3.org/2000/svg",el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const map=document.getElementById("map");
+function drawMap(){
+  const W=innerWidth,H=innerHeight;map.setAttribute("viewBox",`0 0 ${W} ${H}`);map.innerHTML="";
+  const L=400,R=S.sel?W-480:W-80,T=60,Bt=H-40;
+  const sx=(R-L)/0.0048,sy=(Bt-T)/0.0063,s=Math.min(sx,sy*1.03);
+  const cx=(L+R)/2,cy=(T+Bt)/2,P=(lng,lat)=>[cx+(lng-100.49372)*s,cy-(lat-13.65163)*s*1.03];
+  const g=el("g",{},map);el("rect",{width:W,height:H,fill:"var(--m-ground)"},g);
+  const poly=pts=>pts.map(p=>P(...p).join(",")).join(" ");
+  el("polygon",{points:poly([[100.4915,13.6553],[100.4955,13.6556],[100.4958,13.6522],[100.4957,13.6490],[100.4912,13.6487],[100.4913,13.6520]]),fill:"var(--m-campus)",stroke:"#d8d0c0","stroke-width":1.5},g);
+  el("polygon",{points:poly([[100.4925,13.6524],[100.4948,13.6525],[100.4949,13.6516],[100.4926,13.6515]]),fill:"var(--m-green)"},g);
+  [[[100.4900,13.6511],[100.4970,13.6513]],[[100.4936,13.6560],[100.4937,13.6480]],[[100.4900,13.6535],[100.4970,13.6537]],[[100.4921,13.6560],[100.4920,13.6480]]].forEach(([a,b])=>{const[x1,y1]=P(...a),[x2,y2]=P(...b);el("line",{x1,y1,x2,y2,stroke:"var(--m-road)","stroke-width":12,"stroke-linecap":"round"},g)});
+  const k=s/90000;
+  B.filter(b=>b.lng).forEach((b,i)=>{const[x,y]=P(b.lng,b.lat);const w=(26+(i*7)%16)*k,h=(18+(i*5)%12)*k,d=8*k;const gg=el("g",{transform:`translate(${x-w/2},${y-h/2})`},g);el("path",{d:`M0 ${h}h${w}v${d}H0z`,fill:"var(--m-side)"},gg);el("rect",{width:w,height:h,rx:2,fill:b.id===S.sel?"#f2b48c":"var(--m-top)",stroke:b.id===S.sel?"#b94712":"#d9bf97"},gg)});
+  const sel=B.find(b=>b.id===S.sel);
+  if(sel&&sel.lng&&sel.q==="approx"){const[x,y]=P(sel.lng,sel.lat);el("circle",{cx:x,cy:y,r:46*k,fill:"#b9471214",stroke:"#b94712","stroke-width":1.4,"stroke-dasharray":"4 4"},g)}
+  if(S.svc)POI.forEach(([a,b,t])=>{const[x,y]=P(a,b);const gg=el("g",{transform:`translate(${x},${y})`},g);el("circle",{r:10,fill:"var(--poi)",stroke:"#fffefa","stroke-width":2},gg);const tx=el("text",{y:3.5,"text-anchor":"middle","font-size":9,"font-weight":700,fill:"#fff","font-family":"Inter"},gg);tx.textContent={park:"P",transit:"B",info:"i",shop:"S",food:"F"}[t]});
+  B.filter(b=>b.lng).sort((a,b)=>(a.id===S.sel)-(b.id===S.sel)).forEach(b=>{const[x,y]=P(b.lng,b.lat);const on=b.id===S.sel;const w=b.id.length*7+16,h=20;const gg=el("g",{transform:`translate(${x-w/2},${y-h-10})`,style:"cursor:pointer","data-id":b.id},g);
+    el("rect",{width:w,height:h,rx:6,fill:on?"#b94712":"#fffefa",stroke:on?"#b94712":"var(--pin-line)","stroke-width":1.5,...(b.q==="approx"&&!on?{"stroke-dasharray":"3 2.5"}:{})},gg);
+    el("path",{d:`M${w/2-4} ${h-.5}l4 5 4-5`,fill:on?"#b94712":"#fffefa"},gg);
+    const t=el("text",{x:w/2,y:14,"text-anchor":"middle","font-size":11,"font-weight":700,"font-family":"Inter,sans-serif",fill:on?"#fff":"#282b29"},gg);t.textContent=b.id});
+}
+map.addEventListener("click",e=>{const g=e.target.closest("[data-id]");if(g)pick(g.dataset.id)});
+function renderList(){
+  const q=S.q.trim().toLowerCase();
+  const items=B.filter(b=>(S.f==="all"||(S.f==="loc"?b.lng:b.zone===S.f))&&(!q||(b.id+b.th+b.en).toLowerCase().includes(q)));
+  document.getElementById("count").textContent=(S.f==="all"&&!q?`ตัวอย่าง ${items.length} จาก 35 อาคาร`:`${items.length} อาคาร`);
+  document.getElementById("list").innerHTML=items.map(b=>`<li><button class="row" data-id="${b.id}" aria-current="${b.id===S.sel}"><span class="code">${b.id}</span><span class="rt"><b>${b.th}</b><small>${b.en}</small></span><span class="q icon q-${b.q}" role="img" aria-label="ตำแหน่ง${QL[b.q]}" title="${QL[b.q]}">${QI[b.q]}</span></button></li>`).join("");
+}
+document.getElementById("list").addEventListener("click",e=>{const r=e.target.closest("[data-id]");if(r)pick(r.dataset.id)});
+function pick(id){
+  S.sel=id;const b=B.find(x=>x.id===id);
+  document.getElementById("c-code").textContent=b.id;document.getElementById("c-name").textContent=b.th;document.getElementById("c-en").textContent=b.en;
+  document.getElementById("c-q").innerHTML=`<span class="q lg q-${b.q}">${QI[b.q]}${QL[b.q]}</span>`;
+  document.getElementById("c-acts").innerHTML=b.lng?`<button class="primary">นำทาง</button><button class="secondary">แชร์</button>`:`<button class="primary alt">ช่วยระบุตำแหน่ง</button><button class="secondary">แชร์</button>`;
+  document.getElementById("c-loc").innerHTML=b.lng?`<div><dt>ความแม่นยำ</dt><dd>${QL[b.q]}</dd></div><div><dt>ที่มา</dt><dd>${b.q==="osm"?"OpenStreetMap":"OSM / เว็บภายนอก"}</dd></div><div><dt>ทางเข้า</dt><dd>ยังไม่มีข้อมูล</dd></div>`:`<div><dt>บนแผนที่</dt><dd>ยังไม่แสดง</dd></div>`;
+  document.getElementById("card").classList.add("open");renderList();drawMap();
+}
+document.getElementById("c-x").onclick=()=>{S.sel=null;document.getElementById("card").classList.remove("open");renderList();drawMap()};
+document.querySelectorAll(".chip[data-f]").forEach(c=>c.onclick=()=>{document.querySelectorAll(".chip[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===c));S.f=c.dataset.f;renderList()});
+document.getElementById("svc").onclick=e=>{S.svc=!S.svc;e.currentTarget.setAttribute("aria-pressed",S.svc);drawMap()};
+document.getElementById("q").oninput=e=>{S.q=e.target.value;renderList()};
+const about=document.getElementById("about"),scrim=document.getElementById("scrim");
+const openAbout=()=>{about.classList.add("open");scrim.classList.add("open");document.getElementById("about-x").focus()};
+const closeAbout=()=>{about.classList.remove("open");scrim.classList.remove("open")};
+document.getElementById("about-open").onclick=openAbout;document.getElementById("about-open2").onclick=openAbout;
+document.getElementById("about-x").onclick=closeAbout;scrim.onclick=closeAbout;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAbout();if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();document.getElementById("q").focus()}});
+document.getElementById("toggle-notes").onclick=()=>document.getElementById("notes").classList.toggle("hide");
+addEventListener("resize",drawMap);
+renderList();drawMap();
+</script>
+</body>
+</html>
