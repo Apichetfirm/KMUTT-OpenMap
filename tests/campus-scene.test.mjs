@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pointInGeometry} from '../src/data.mjs';
-import {facadeMaterial,landscapeFeatures,reducedMapDetails,selectedFacadePart,splitCampusBuildings,timePreference,timeURL} from '../src/campus-scene.mjs';
+import {facadeMaterial,landscapeFeatures,reducedMapDetails,selectedFacadeParts,splitCampusBuildings,timePreference,timeURL} from '../src/campus-scene.mjs';
 
 const landscape=JSON.parse(readFileSync(new URL('../data/campus-landscape.geojson',import.meta.url)));
 const {boundary,geojson}=landscapeFeatures(landscape);
@@ -31,6 +31,7 @@ test('merged provider parts split into stable facade identities with neutral con
  const first=splitCampusBuildings([merged],boundary);
  const second=splitCampusBuildings([{...merged,geometry:{...merged.geometry,coordinates:[two,outside,one]}}],boundary);
  assert.deepEqual(first.replaced,[123]);
+ assert.ok(first.buildings.features.every(f=>f.properties.part===f.id),'layer filters need the identity in properties');
  assert.deepEqual(first.buildings.features.sort((a,b)=>a.id.localeCompare(b.id)),second.buildings.features.sort((a,b)=>a.id.localeCompare(b.id)));
  assert.equal(first.buildings.features.filter(f=>f.properties.campus).length,2);
  assert.ok(first.buildings.features.every(f=>f.properties.render_height===15&&!f.properties.building_code));
@@ -58,6 +59,17 @@ test('selection identifies the part containing its reference point when shapes o
  const first={id:'main',geometry:{type:'Polygon',coordinates:rectangle(100.4934,13.6515)},properties:{campus:true,sourceId:123}};
  const adjoining={id:'adjoining',geometry:{type:'Polygon',coordinates:rectangle(100.49348,13.6515)},properties:{campus:true,sourceId:123}};
  const shape={id:'osm-way-42',geometry:first.geometry,properties:{reference_point:[100.49344,13.65155]}};
- assert.equal(selectedFacadePart([first,adjoining],shape)?.id,'main');
- assert.equal(selectedFacadePart([first,{...first,id:'duplicate'}],shape),null);
+ const ids=parts=>selectedFacadeParts(parts,shape).map(part=>part.id);
+ assert.deepEqual(ids([first,adjoining]),['main']);
+ const other={...first,id:'other',properties:{...first.properties,sourceId:456}};
+ assert.deepEqual(ids([first,other]),[],'different source buildings stay ambiguous');
+});
+
+test('pieces of one building cut by a tile edge match together only inside its outline',()=>{
+ const box=(west,east)=>[[[west,13.6515],[east,13.6515],[east,13.6516],[west,13.6516],[west,13.6515]]];
+ const piece=(id,west,east)=>({id,geometry:{type:'Polygon',coordinates:box(west,east)},properties:{campus:true,sourceId:420}});
+ const shape={id:'osm-way-42',geometry:{type:'Polygon',coordinates:box(100.4934,100.4938)},properties:{reference_point:[100.4936,13.65155]}};
+ const left=piece('left',100.4934,100.49365),right=piece('right',100.49355,100.4938);
+ assert.deepEqual(selectedFacadeParts([left,right],shape).map(part=>part.id),['left','right']);
+ assert.deepEqual(selectedFacadeParts([left,piece('neighbour',100.49355,100.4942)],shape),[]);
 });

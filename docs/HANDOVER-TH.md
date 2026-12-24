@@ -76,6 +76,8 @@ Windows ใช้ `START_WINDOWS.bat` สำหรับโหมดพัฒน
 
 - เทสต์ที่เปลี่ยนหน้าหรือ reload ขณะแผนที่ยังโหลด จะเกิด error ปลอมใน Firefox/WebKit ให้เรียก `waitForMapToSettle` ก่อน (ตัวอย่างใน `tests/e2e/campus-scene.spec.mjs`)
 - Firefox เมื่อรันหลาย worker บางครั้งขึ้น `WebGL is currently disabled` แล้วแผนที่ไม่เปิด ลองซ้ำด้วย `--workers=1` ก่อนสรุปว่าโค้ดพัง
+- MapLibre แปลง id ที่เป็นข้อความของ GeoJSON ให้เป็นตัวเลข ตัวกรอง layer จึงต้องใช้ `properties.part` ไม่ใช่ `['id']`
+- ไทล์แผนที่ตัดอาคารหลังเดียวเป็นหลายชิ้นได้ (เช่น N17, S13) ใช้ `selectedFacadeParts` ซึ่งคืนครบทุกชิ้น
 - CI เรียกเทสต์ `short landscape` ตามชื่อ ถ้าจะเปลี่ยนชื่อต้องแก้ `.github/workflows/test.yml` ด้วย
 - หลังอัปเดต Playwright ต้องรัน `npx playwright install` ใหม่
 
@@ -126,8 +128,7 @@ npm run handoff
 | --- | --- | --- | --- |
 | ทดสอบบนมือถือจริง iOS และ Android | เล็ก | [Issue #2](https://github.com/Apichetfirm/KMUTT-OpenMap/issues/2) | บันทึกรุ่นเครื่อง ปัญหา และความลื่นตอนหมุน 3D |
 | ทดสอบ VoiceOver และ TalkBack | เล็ก | `tests/e2e/accessibility.spec.mjs` | ค้นหา เปิดการ์ด และกดนำทางได้โดยไม่มองจอ |
-| เพิ่มความลื่น 3D บนมือถือ | กลาง | `reducedMapDetails` ใน `src/campus-scene.mjs` | FPS สูงกว่าเดิมบนเครื่องจริง รอบ P6b ลด FPS จาก 26.33 เหลือ 21.33 ในการจำลอง Pixel 7 |
-| จับคู่รูปทรง S13 และ N17 | กลาง | `matchLandmarks` ใน `src/campus-scene.mjs` | สีและป้ายขึ้นถูกหลัง ตอนนี้จุดอ้างอิงทับรูปทรงหลังละสองชิ้นจึงเว้นไว้ |
+| วัดความลื่น 3D บนมือถือจริง | เล็ก | `src/frame-pace.mjs` | ได้ตัวเลขจากเครื่องจริง เว็บลดความละเอียดเองเมื่อเลื่อนช้ากว่า ~25 FPS สองครั้งติดกัน แต่ค่านี้ตั้งจากการจำลอง Pixel 7 (ราว 11 → 24 FPS) |
 | หาแหล่งรูปลักษณ์อีก 16 อาคาร (S1 S7 S8 S9 S12 N1 N2 N3 N4 N6 N8 N12 N13 N14 N18 N19) | กลาง | `data/building-appearance.json` | ทุกค่ามีลิงก์ที่ระบุรหัสอาคารชัดเจน และ `npm run validate-data` ผ่าน |
 | แยก `src/main.mjs` และ `src/styles.css` ให้เล็กลง | กลาง | เริ่มจากส่วนที่กำลังจะแก้อยู่แล้ว | เทสต์เดิมผ่านครบ พฤติกรรมไม่เปลี่ยน |
 

@@ -142,6 +142,13 @@ test('only a matched source-backed landmark uses custom colors and a wall sign f
  for(const [index,href] of example.source.entries()){
   await expect(page.getByRole('link',{name:`แหล่งอ้างอิง ${index+1}`,exact:true})).toHaveAttribute('href',href);
  }
+ // The accent shape replaces the ordinary walls and roof of the selected building.
+ await expect.poll(()=>page.evaluate(async()=>{
+  const map=window.__map,parts=(await map.getSource('campus-building-parts').getData()).features;
+  const drawn=layer=>map.queryRenderedFeatures({layers:[layer]});
+  return {loaded:parts.some(part=>part.properties.appearanceId==='N10'),accent:drawn('campus-selected-3d').length>0,
+   roofs:drawn('campus-roofs').filter(part=>part.properties.appearanceId==='N10').length};
+ }),{timeout:20000}).toEqual({loaded:true,accent:true,roofs:0});
  await waitForMapToSettle(page);
  await page.goto('/?building=N17');
  await expect(page.getByRole('link',{name:'แหล่งอ้างอิง 1',exact:true})).toHaveCount(0);

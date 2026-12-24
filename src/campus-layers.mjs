@@ -1,6 +1,6 @@
 import {zoomHeight,extrusionHeight,extrusionBase} from './heights.mjs';
 import {appearanceHeight} from './building-appearance.mjs';
-import {SCENES,addFacadeImages,appearanceColor,facadeMaterial,facadePattern,facadeRows,matchLandmarks,roofColor,selectedFacadePart,splitCampusBuildings,wallSignPoint} from './campus-scene.mjs';
+import {SCENES,addFacadeImages,appearanceColor,facadeMaterial,facadePattern,facadeRows,matchLandmarks,roofColor,selectedFacadeParts,splitCampusBuildings,wallSignPoint} from './campus-scene.mjs';
 
 export const selectionAccent=time=>time==='night'?'#e89b69':'#d77743';
 const context='campus-context-3d';
@@ -38,13 +38,14 @@ export function selectSceneBuilding(map,shape) {
  if(!parts)return;
  parts.shape=shape;
  if(!parts.data)return;
- const selected=selectedFacadePart(parts.data.features,shape);
- const key=selected?.id??'';
+ const selected=selectedFacadeParts(parts.data.features,shape).map(part=>part.id);
+ const key=selected.join('|');
  if(parts.selected===key)return;
  parts.selected=key;
- const omitted=['!=',['id'],key];
+ // GeoJSON sources coerce string feature IDs to numbers, so match the copy kept in properties.
+ const omitted=['!', ['in',['get','part'],['literal',selected]]];
  map.setFilter(walls,['all',patternedWalls,omitted]);
- map.setFilter(bands,['!=',['get','parent'],key]);
+ map.setFilter(bands,['!', ['in',['get','parent'],['literal',selected]]]);
  map.setFilter(roofs,['all',inCampus,omitted]);
  map.setFilter(plain,['any',['!',inCampus],['!',omitted]]);
 }
@@ -77,7 +78,7 @@ function refreshLandmarks(map,parts,state,time) {
    return;
  }
  parts.hasLandmarks=matches.size>0;
- const labels=[],floorBands=[];
+ const labels=[],floorBands=[],lead=new Map();
  const features=parts.data.features.map(feature=>{
    const appearance=matches.get(feature.id);
    if(!appearance)return feature;
@@ -87,6 +88,10 @@ function refreshLandmarks(map,parts,state,time) {
    properties.appearanceId=appearance.id;
    if(height!=null)properties.render_height=height;
    const material=appearance.facade_material?facadeMaterial({material:appearance.facade_material},appearance.id):properties.material;
+   // Pieces cut by a tile edge belong to one building: share its pattern and draw one sign.
+   const first=lead.get(appearance.id);
+   if(!first)lead.set(appearance.id,properties);
+   else{properties.material=first.material;properties.facade=first.facade;}
    const variant=properties.facade;
    if(appearance.floors){
      properties.facadeFloors=appearance.floors;
@@ -102,7 +107,7 @@ function refreshLandmarks(map,parts,state,time) {
      properties.landmarkPattern=addFacadeImages(map,time,{appearance,material,variant});
    }
    if(appearance.roof)properties.landmarkRoof=appearanceColor(appearance.roof,time);
-   const coordinates=appearance.sign_text&&wallSignPoint(feature.geometry);
+   const coordinates=!first&&appearance.sign_text&&wallSignPoint(feature.geometry);
    if(coordinates){
      labels.push({type:'Feature',id:appearance.id,geometry:{type:'Point',coordinates},
        properties:{render_height:properties.render_height,render_min_height:properties.render_min_height,

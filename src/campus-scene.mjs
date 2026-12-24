@@ -76,22 +76,35 @@ export function splitCampusBuildings(features,boundary) {
      const seed=parts.length===1?id:key;
      const material=facadeMaterial(properties,seed);
      buildings.set(key,{type:'Feature',id:key,geometry:{type:'Polygon',coordinates},
-       properties:{...properties,sourceId:id,campus:campus[index],material,facade:hash(seed)%4}});
+       properties:{...properties,part:key,sourceId:id,campus:campus[index],material,facade:hash(seed)%4}});
    }
  }
  return {replaced:[...replaced],buildings:{type:'FeatureCollection',features:[...buildings.values()]}};
 }
 
-export function selectedFacadePart(parts,shape) {
- if(!shape)return null;
+const ringBounds=([ring])=>ring.reduce(([w,s,e,n],[x,y])=>[Math.min(w,x),Math.min(s,y),Math.max(e,x),Math.max(n,y)],[Infinity,Infinity,-Infinity,-Infinity]);
+
+/** Return every rendered piece of one building, or nothing when the match is ambiguous. */
+export function selectedFacadeParts(parts,shape) {
+ if(!shape)return [];
  const campus=parts.filter(part=>part.properties.campus);
  const osmWay=/^osm-way-(\d+)$/.exec(shape.id);
  // OpenFreeMap encodes an unmerged OSM way ID with a trailing 2.
  const exact=osmWay?campus.filter(part=>part.properties.sourceId===Number(osmWay[1])*10+2):[];
- if(exact.length===1)return exact[0];
+ if(exact.length===1)return exact;
  const reference=shape.properties.reference_point??representativePoint(shape.geometry);
  const matches=campus.filter(part=>pointInGeometry(reference,part.geometry));
- return matches.length===1?matches[0]:null;
+ if(matches.length<2)return matches;
+ // A tile edge cuts one building into overlapping pieces that keep the same source ID.
+ // Accept them only when every piece stays inside the documented outline, within about 2 m.
+ const {sourceId}=matches[0].properties;
+ if(sourceId==null||matches.some(part=>part.properties.sourceId!==sourceId))return [];
+ const [west,south,east,north]=ringBounds(shape.geometry.type==='Polygon'?shape.geometry.coordinates:[shape.geometry.coordinates.flatMap(([ring])=>ring)]);
+ const slack=2e-5;
+ return matches.every(part=>{
+   const [w,s,e,n]=ringBounds(part.geometry.coordinates);
+   return w>=west-slack&&s>=south-slack&&e<=east+slack&&n<=north+slack;
+ })?matches:[];
 }
 
 /** Use documented geometry only. A single named candidate can indicate a provisional shape. */
@@ -110,8 +123,7 @@ export function matchLandmarks(parts,appearances,buildings,footprints,candidates
    if(!appearance.source)continue;
    const building=buildings.find(row=>row.id===appearance.id);
    const shape=selectionShape(building,footprints,candidates);
-   const part=selectedFacadePart(parts,shape);
-   if(part)matches.set(part.id,matches.has(part.id)?null:appearance);
+   for(const part of selectedFacadeParts(parts,shape))matches.set(part.id,matches.has(part.id)?null:appearance);
  }
  return matches;
 }

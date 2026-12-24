@@ -6,6 +6,7 @@ import {readDraftState,saveDrafts,putDraft,proposalFor,exportPackage,DRAFT_STORA
 import {placeURL,sharedPlace,buildingURL,sharedBuilding} from './sharing.mjs';
 import {PLACE_CATEGORIES,validatePlaces,filterPlaces,openingStatus} from './places.mjs';
 import {HOME,OVERVIEW,STYLES,installMapLayers,applyHeights,updateSelection,selectionShape,cameraOptions,setServicesVisibility,syncBuildingLabelText} from './map.mjs';
+import {watchFramePace} from './frame-pace.mjs';
 import {TIME_STORAGE_KEY,landscapeFeatures,reducedMapDetails,timePreference,timeURL} from './campus-scene.mjs';
 import {sourcedBuildingAppearances} from './building-appearance.mjs';
 import {PIN_CENTER_Y,SERVICE_GROUPS,addSymbolImages,createMapSymbols,symbolSample} from './map-symbols.mjs';
@@ -30,7 +31,7 @@ const tabletLayout=matchMedia('(670px <= width < 960px)');
 const preferredDark=matchMedia('(prefers-color-scheme:dark)');
 const mobile=()=>mobileLayout.matches;
 const dataSaver=matchMedia('(prefers-reduced-data: reduce)');
-const mapPixelRatio=()=>mobile()?Math.min(1.5,window.devicePixelRatio):window.devicePixelRatio;
+const mapPixelRatio=()=>Math.min(state.slowRendering?1:mobile()?1.5:Infinity,window.devicePixelRatio);
 const currentBasemap=()=>state.time==='night'?STYLES.dark:STYLES.light;
 const currentTime=()=>state.preferredTime??(state.dark?'night':'day');
 const useReducedMapDetails=()=>reducedMapDetails(navigator.hardwareConcurrency,navigator.connection?.saveData,dataSaver.matches);
@@ -461,6 +462,7 @@ async function initMap() {
       map.getCanvas().setAttribute('aria-label','แผนที่ 3D วิทยาเขตบางมด');
       syncPadding();installAttribution();
       map.on('click',onMapClick);
+      if(!state.slowRendering)watchFramePace(map,()=>{state.slowRendering=true;map.setPixelRatio(mapPixelRatio());});
       map.on('zoom',()=>{if(state.mapReady)syncBuildingLabelText(map);});
       map.on('style.load',()=>{
         if(state.map!==map)return;
